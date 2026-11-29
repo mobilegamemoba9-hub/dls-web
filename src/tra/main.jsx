@@ -171,7 +171,7 @@ function App() {
   const conLai = Math.min(60, Math.max(0, Math.ceil((at + CHAN_MS - now) / 1000)));
 
   const p = (data && data.p) || "";
-  const cmp = p === "IML"
+  const cmp = p === "IML" || p === "VN"
     ? (a, b) => (String(a.d || "") === String(b.d || "") ? so(a.n) - so(b.n) : String(a.d || "") < String(b.d || "") ? -1 : 1)     // IML: ngày cũ -> số nhỏ
     : (a, b) => so(a.n) - so(b.n) || (String(a.d || "") < String(b.d || "") ? -1 : 1);                                                // NGL: số nhỏ lên trên
   const dem = useMemo(() => ({ run: ds.filter((x) => x.nhom === "run").length, soon: ds.filter(sapXong).length,

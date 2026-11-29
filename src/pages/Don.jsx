@@ -552,6 +552,7 @@ function LinkDoiTac() {
   }, [open, d]);
   const hang = (p, ten) => {
     const k = d && typeof d[p] === "string" ? d[p] : "";
+    if (p === "VN" && !k) return <div key={p} className="rounded-xl border border-dashed border-line bg-white p-2.5 text-[12.5px] text-ink-3">Khách VN: chưa có link (máy nhà chưa cài web_tra 29/11).</div>;
     const url = k ? TRA_URL + k : "";
     return (
       <div key={p} className="rounded-xl border border-line bg-white p-2.5">
@@ -577,9 +578,9 @@ function LinkDoiTac() {
             {err ? <p className="text-[12.5px] text-err-ink">Chưa đọc được ({err}). Đóng rồi mở lại.</p>
               : d === undefined ? <p className="text-[12.5px] text-ink-3">Đang tải…</p>
               : d === null ? <p className="text-[12.5px] text-warn-ink">Chưa có link: máy nhà chưa cài gói WEB_TRA (hoặc chưa chạy 10 phút).</p>
-              : <>{hang("NGL", "Nextgen DLS")}{hang("IML", "Ismoilov")}</>}
+              : <>{hang("NGL", "Nextgen DLS")}{hang("IML", "Ismoilov")}{hang("VN", "Khách VN")}</>}
           </div>
-          <p className="mt-3 text-[12px] leading-snug text-ink-3">Link bị lộ → trên máy nhà gõ <span className="font-mono text-ink-2">py web_tra.py doi NGL</span> (hoặc IML): link cũ ngừng hiện dữ liệu trong ≤ 10 phút, gửi link mới cho đối tác.</p>
+          <p className="mt-3 text-[12px] leading-snug text-ink-3">Link khách VN chỉ để bạn/CTV xem (thấy mọi đơn khách VN), đừng gửi cho khách. Link bị lộ → trên máy nhà gõ <span className="font-mono text-ink-2">py web_tra.py doi NGL</span> (hoặc IML, VN): link cũ ngừng hiện dữ liệu trong ≤ 10 phút, gửi link mới cho đối tác.</p>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

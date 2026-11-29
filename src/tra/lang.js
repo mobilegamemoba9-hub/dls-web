@@ -1,15 +1,15 @@
 // Chữ trên trang tra tiến độ: EN (mặc định đối tác), VI, BN (Bangla - đối tác NGL), UZ (Uzbek Latin - đối tác IML).
 // Bản BN / UZ do Claude dịch (06/11) - nhờ đối tác xem lại. Số luôn viết 0-9.
-export const DOI_TAC = { NGL: "Nextgen DLS", IML: "Ismoilov" };
+export const DOI_TAC = { NGL: "Nextgen DLS", IML: "Ismoilov", VN: "Khách VN" };
 // nút ngôn ngữ theo đối tác: NGL -> EN | বাংলা | VI ; IML -> EN | O‘zbek | VI
-export const NUT = { NGL: ["en", "bn", "vi"], IML: ["en", "uz", "vi"], "": ["en", "bn", "uz", "vi"] };
+export const NUT = { NGL: ["en", "bn", "vi"], IML: ["en", "uz", "vi"], VN: ["vi", "en"], "": ["en", "bn", "uz", "vi"] };
 export const TEN_NN = { en: "EN", vi: "VI", bn: "বাংলা", uz: "O‘zbek" };
 
 const agoEn = (m) => (m < 1 ? "just now" : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`);
 
 export const T = {
   en: {
-    title: "Order progress", sub: "DLS farming service", partner: (p) => `${DOI_TAC[p] || p} (${p})`,
+    title: "Order progress", sub: "DLS farming service", partner: (p) => (p === "VN" ? DOI_TAC.VN : `${DOI_TAC[p] || p} (${p})`),
     refresh: "Refresh", wait: (s) => `Refresh (${s}s)`, updated: "Updated", ago: agoEn,
     stale: "Data may be delayed. Our system will update it automatically.",
     search: "Search order, e.g. NGL205", clear: "Clear search",
@@ -36,7 +36,7 @@ export const T = {
     lang: "Language", copy: "Copy progress", copied: "Copied", neu: "New", show: "Show", hide: "Hide",
   },
   vi: {
-    title: "Tiến độ đơn", sub: "Dịch vụ cày DLS", partner: (p) => `${DOI_TAC[p] || p} (${p})`,
+    title: "Tiến độ đơn", sub: "Dịch vụ cày DLS", partner: (p) => (p === "VN" ? DOI_TAC.VN : `${DOI_TAC[p] || p} (${p})`),
     refresh: "Làm mới", wait: (s) => `Làm mới (${s}s)`, updated: "Cập nhật", ago: (m) => (m < 1 ? "vừa xong" : m < 60 ? `${m} phút trước` : `${Math.floor(m / 60)} giờ ${m % 60} phút trước`),
     stale: "Số liệu có thể đang chậm. Hệ thống sẽ tự cập nhật lại.",
     search: "Tìm đơn, vd NGL205", clear: "Xóa ô tìm",
@@ -63,7 +63,7 @@ export const T = {
     lang: "Ngôn ngữ", copy: "Chép tiến độ", copied: "Đã chép", neu: "Mới", show: "Mở", hide: "Thu gọn",
   },
   bn: {
-    title: "অর্ডারের অগ্রগতি", sub: "DLS ফার্মিং সার্ভিস", partner: (p) => `${DOI_TAC[p] || p} (${p})`,
+    title: "অর্ডারের অগ্রগতি", sub: "DLS ফার্মিং সার্ভিস", partner: (p) => (p === "VN" ? DOI_TAC.VN : `${DOI_TAC[p] || p} (${p})`),
     refresh: "রিফ্রেশ", wait: (s) => `রিফ্রেশ (${s}s)`, updated: "আপডেট", ago: (m) => (m < 1 ? "এইমাত্র" : m < 60 ? `${m} মিনিট আগে` : `${Math.floor(m / 60)} ঘণ্টা ${m % 60} মিনিট আগে`),
     stale: "ডেটা কিছুটা দেরিতে আসতে পারে। সিস্টেম নিজে থেকেই আপডেট করবে।",
     search: "অর্ডার খুঁজুন, যেমন NGL205", clear: "মুছুন",
@@ -90,7 +90,7 @@ export const T = {
     lang: "ভাষা", copy: "অগ্রগতি কপি করুন", copied: "কপি হয়েছে", neu: "নতুন", show: "দেখুন", hide: "লুকান",
   },
   uz: {
-    title: "Buyurtmalar holati", sub: "DLS farming xizmati", partner: (p) => `${DOI_TAC[p] || p} (${p})`,
+    title: "Buyurtmalar holati", sub: "DLS farming xizmati", partner: (p) => (p === "VN" ? DOI_TAC.VN : `${DOI_TAC[p] || p} (${p})`),
     refresh: "Yangilash", wait: (s) => `Yangilash (${s}s)`, updated: "Yangilandi", ago: (m) => (m < 1 ? "hozirgina" : m < 60 ? `${m} daqiqa oldin` : `${Math.floor(m / 60)} soat ${m % 60} daqiqa oldin`),
     stale: "Ma’lumotlar biroz kechikishi mumkin. Tizim ularni avtomatik yangilaydi.",
     search: "Buyurtmani qidiring, masalan IML3", clear: "Tozalash",
