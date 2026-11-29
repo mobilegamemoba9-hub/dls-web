@@ -201,7 +201,7 @@ const Row = memo(function Row({ x, prices, update, flash, rowRef }) {
       <td className="px-2.5 tnum whitespace-nowrap font-medium"><DueCell x={x} prices={prices} update={update} /></td>
       <td className="px-2.5 whitespace-nowrap"><Left x={x} /></td>
       <td className="px-2.5"><Note x={x} update={update} /></td>
-      <td className="px-2.5"><PricePicker value={x.rev} cur={curOf(x.src)} src={x.src} prices={prices} none={x.st === "ban"} onPick={(v) => update(x.id, { rev: v })} /></td>
+      <td className="px-2.5"><PricePicker value={x.rev} tu={x.revTu} cur={curOf(x.src)} src={x.src} prices={prices} none={x.st === "ban"} onPick={(v) => update(x.id, { rev: v })} /></td>
       <td className="py-2.5 pr-5 pl-2.5"><div className="flex items-center gap-1.5"><StatusPick x={x} update={update} /><QuickXong x={x} update={update} /><DelBtn x={x} update={update} /></div></td>
     </tr>
   );
@@ -218,7 +218,7 @@ const CardRow = memo(function CardRow({ x, prices, update, flash, rowRef }) {
       </dl>
       <div className="mt-3 flex items-center gap-3">
         <span className="text-[12.5px] text-ink-3">Doanh thu</span>
-        <PricePicker value={x.rev} cur={curOf(x.src)} src={x.src} prices={prices} none={x.st === "ban"} onPick={(v) => update(x.id, { rev: v })} />
+        <PricePicker value={x.rev} tu={x.revTu} cur={curOf(x.src)} src={x.src} prices={prices} none={x.st === "ban"} onPick={(v) => update(x.id, { rev: v })} />
       </div>
       <div className="mt-2.5 flex items-center gap-2"><div className="min-w-0 flex-1"><Note x={x} update={update} wide /></div><DelBtn x={x} update={update} /></div>
     </li>
@@ -386,7 +386,7 @@ function Note({ x, update, wide }) {
 export function Chip({ p, children, className, ...rest }) {
   return <span className={cn("inline-flex h-7 items-center rounded-lg px-2.5 text-[12.5px] font-semibold whitespace-nowrap tnum", className)} style={p ? { background: p.bg, color: p.fg } : undefined} {...rest}>{children}</span>;
 }
-function PricePicker({ value, prices, onPick, cur = "both", src, none }) {
+function PricePicker({ value, prices, onPick, cur = "both", src, none, tu }) {
   const [open, setOpen] = useState(false);
   const [other, setOther] = useState("");
   const p = prices.find((x) => x.v === value);
@@ -407,7 +407,7 @@ function PricePicker({ value, prices, onPick, cur = "both", src, none }) {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger asChild>
-        <button type="button" aria-label={`Doanh thu: ${value || "chưa nhập"}. Bấm để chọn`} className="cursor-pointer rounded-lg transition-transform hover:-translate-y-px focus-visible:outline-2">
+        <button type="button" aria-label={`Doanh thu: ${value || "chưa nhập"}${tu ? " (tự điền theo gói)" : ""}. Bấm để chọn`} title={tu ? "Tự điền theo gói, bấm để đổi" : undefined} className="cursor-pointer rounded-lg transition-transform hover:-translate-y-px focus-visible:outline-2">
           {value ? <Chip p={p || { bg: "#E9ECF0", fg: "#3F4A5A" }}>{value}</Chip>
             : none ? <Chip className="border border-dashed border-line bg-white text-ink-3">Không cần</Chip>
             : <Chip className="border border-dashed border-warn/60 bg-warn-soft text-warn-ink">Chọn giá</Chip>}

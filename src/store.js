@@ -153,6 +153,7 @@ export function buildOrders(data, live) {
     const s = sua[o.id] || {};
     const hit = byName.get(normName(o.name));
     o.rev = s.rev ?? o.rev ?? "";
+    if (!o.rev) { const a = giaTuDong(o.name, o.src); if (a) { o.rev = a; o.revTu = true; } }   // (29/11) tự điền giá theo gói, chọn tay vẫn thắng
     o.note = s.note ?? o.note ?? "";
     o.kq = s.kq || null;
     if (hit) {
@@ -256,6 +257,30 @@ export function kqCanGhi(orders) {
 }
 
 // ---------------------------------------------------------------- tiền
+// (29/11) Tự điền giá theo tên gói (Trọng chốt). Chỉ điền khi KHỚP ĐÚNG gói, gói lạ để trống cho Trọng tự chọn.
+//   Khách VN = giá web minhhoangdls.com; IML = giá VN + 30K→50k, 110K→150k, 230K→300k; NGL = đô theo bảng giá đối tác + 30K→1.5$; đơn GL. = 0đ.
+const GIA_VN = { 70: "100.000đ", 150: "200.000đ", 190: "250.000đ", 270: "350.000đ", 400: "500.000đ", 650: "800.000đ" };
+const GIA_VN_NGAY = { 9: "100.000đ", 18: "200.000đ", 24: "250.000đ", 34: "350.000đ", 50: "500.000đ", 82: "800.000đ" };
+const GIA_IML = { ...GIA_VN, 30: "50.000đ", 110: "150.000đ", 230: "300.000đ" };
+const GIA_NGL = { 30: "1.5$", 60: "3.1$", 130: "6.3$", 200: "9.5$", 350: "15.9$", 570: "23.8$" };
+// "IML12.190+102K.19/10(1948) M101" -> {vang: 190} ; "minhhoang.9NGAY.10/11(2301) M10" -> {ngay: 9} ; "NGL225.350-17K..." -> {vang: 350}
+export function goiOf(name) {
+  const parts = String(name || "").trim().replace(/^(?:GL\.|KICK\.?)/i, "").split(".");
+  const g = parts[1] || "";
+  let m = /^(\d+)\s*ng[aà]y$/i.exec(g);
+  if (m) return { ngay: +m[1] };
+  m = /^(\d+)(?:\s*[+-]\s*\d+)?\s*k$/i.exec(g);
+  return m ? { vang: +m[1] } : null;
+}
+export function giaTuDong(name, src) {
+  const n = String(name || "").trim();
+  if (/^GL\./i.test(n)) return "0đ";
+  if (src !== "NGL" && src !== "IML" && src !== "Khách VN") return "";
+  const g = goiOf(n);
+  if (!g) return "";
+  if (g.ngay) return src === "NGL" ? "" : GIA_VN_NGAY[g.ngay] || "";
+  return (src === "NGL" ? GIA_NGL : src === "IML" ? GIA_IML : GIA_VN)[g.vang] || "";
+}
 export const isUsdV = (v) => /\$$/.test(String(v || ""));
 export function money(v) {
   if (!v) return { usd: 0, vnd: 0 };
