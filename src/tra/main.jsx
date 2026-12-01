@@ -72,21 +72,23 @@ const ve7h = (now) => { const d = new Date(now); return Date.UTC(d.getUTCFullYea
 function ghiChu(x, t, f, now) {
   if (x.s === "noi") return t.noi;
   if (x.cs) return t.cs;
+  if (x.cn) return t.cn;                      // (01/12) game bắt cập nhật DLS27: bot dừng mã 87, gói tạm ngưng
   if (x.s === "cho") return t.cho(f.hm(ve7h(now)));
   if (x.s === "tam") return t.tam;
   if (x.s === "gd") return t.gd;
   if (x.s === "dung") return t.r[x.r] || t.r.khac;
   return "";
 }
+const nhan = (x, t) => (x.cn ? t.cnS : t.s[x.s]);   // nhãn trạng thái (01/12: chờ cập nhật DLS27)
 const full100 = (x) => x.s === "cho" || +x.mt >= 100;
 // dự kiến xong: gói vàng mới cày < 5% -> chưa đủ số liệu ("Đang tính"), tránh số vô lý kiểu ~164 ngày
-const coDk = (x) => x.nhom === "run" && x.s !== "noi" && !x.cs;
+const coDk = (x) => x.nhom === "run" && x.s !== "noi" && !x.cs && !x.cn;
 const dk = (x) => (!coDk(x) ? undefined : x.tg > 0 && (+x.pc || 0) < 5 ? null : x.e == null ? undefined : +x.e);
 const sapXong = (x) => { const d = dk(x); return d != null && d <= 1; };
 
 // 1 dòng chép gửi khách: "NGL269.30K.29/10(8179) M48 — Farming · 24,000/30,000 gold (80%) · Matches today 45/100 · Est. finish ~2 days"
 function textChep(x, t, f, now) {
-  const a = [`${x.ten || x.n}${!x.ten && x.a ? " " + x.a : ""} — ${t.s[x.s]}`];
+  const a = [`${x.ten || x.n}${!x.ten && x.a ? " " + x.a : ""} — ${nhan(x, t)}`];
   if (x.tg > 0) a.push(`${f.n(x.g)}/${f.n(x.tg)} ${t.gold} (${f.pc(x.pc)})`);
   else if (+x.td > 0) a.push(`${t.day(f.d1(Math.min(+x.nd || 0, +x.td)), f.d1(x.td))} (${f.pc(x.pc)})`);
   if (x.tk > 0) a.push(`${f.n(x.k)}/${f.n(x.tk)} ${t.gems}`);
@@ -96,7 +98,7 @@ function textChep(x, t, f, now) {
   else if (d != null) a.push(`${t.eta} ${t.etaTxt(d)}`);
   if (x.nhom === "run" && +x.g7 > 0) a.push(`+${f.n(x.g7)} ${t.gold} ${t.today}`);
   if (x.nhom !== "run" && x.tx > 0) a.push(`${t.finished} ${f.dt(x.tx)}`);
-  const g = x.s === "dung" ? ghiChu(x, t, f, now) : "";
+  const g = x.s === "dung" || x.cn ? ghiChu(x, t, f, now) : "";
   return a.join(" · ") + (g ? ` — ${g}` : "");
 }
 
@@ -287,7 +289,7 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
         {coSo && <GoldBar pct={pct} tone={barTone} className="mt-1.5 h-1.5" />}
         <div className="tnum mt-1.5 flex items-center gap-x-2.5 text-[12.5px]">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
-            {(x.s !== "cay" || x.cs) && <span className={cn("inline-flex items-center gap-1 font-medium", CHU[tone])}><span className={cn("size-1.5 rounded-full", DOT[tone])} />{t.s[x.s]}</span>}
+            {(x.s !== "cay" || x.cs) && <span className={cn("inline-flex items-center gap-1 font-medium", CHU[tone])}><span className={cn("size-1.5 rounded-full", DOT[tone])} />{nhan(x, t)}</span>}
             {x.nhom === "run" && x.mt != null && x.s !== "noi" && x.s !== "cho" && (+x.mt >= 100
               ? <span className="font-medium text-wait-ink">{t.full}</span>
               : <span className="text-ink-2">{t.tran(f.n(x.mt))}</span>)}
