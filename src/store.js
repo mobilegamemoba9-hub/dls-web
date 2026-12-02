@@ -263,12 +263,17 @@ const GIA_VN = { 70: "100.000đ", 150: "200.000đ", 190: "250.000đ", 270: "350.
 const GIA_VN_NGAY = { 9: "100.000đ", 18: "200.000đ", 24: "250.000đ", 34: "350.000đ", 50: "500.000đ", 82: "800.000đ" };
 const GIA_IML = { ...GIA_VN, 30: "50.000đ", 110: "150.000đ", 230: "300.000đ" };
 const GIA_NGL = { 30: "1.5$", 60: "3.1$", 130: "6.3$", 200: "9.5$", 350: "15.9$", 570: "23.8$" };
+// (03/12) gói VỪA CÀY VỪA TIÊU của đối tác (code '9DAY', tên NGL100.9DAY.3/12(1234) M0) - bảng giá Trọng gửi 03/12. Số ngày khác bảng -> để trống, Trọng tự chọn.
+const GIA_IML_DAY = { 4: "50.000đ", 9: "100.000đ", 14: "150.000đ", 18: "200.000đ", 24: "250.000đ", 28: "300.000đ", 34: "350.000đ" };
+const GIA_NGL_DAY = { 4: "1.5$", 8: "3.1$", 17: "6.3$", 25: "9.3$", 44: "15.9$", 70: "23.8$" };
 // "IML12.190+102K.19/10(1948) M101" -> {vang: 190} ; "minhhoang.9NGAY.10/11(2301) M10" -> {ngay: 9} ; "NGL225.350-17K..." -> {vang: 350}
 export function goiOf(name) {
   const parts = String(name || "").trim().replace(/^(?:GL\.|KICK\.?)/i, "").split(".");
   const g = parts[1] || "";
   let m = /^(\d+)\s*ng[aà]y$/i.exec(g);
   if (m) return { ngay: +m[1] };
+  m = /^(\d+)\s*day$/i.exec(g);                       // (03/12) gói DAY đối tác: "NGL100.9DAY.3/12(1234) M0" -> {day: 9}
+  if (m) return { day: +m[1] };
   m = /^(\d+)(?:\s*[+-]\s*\d+)?\s*k$/i.exec(g);
   return m ? { vang: +m[1] } : null;
 }
@@ -278,7 +283,8 @@ export function giaTuDong(name, src) {
   if (src !== "NGL" && src !== "IML" && src !== "Khách VN") return "";
   const g = goiOf(n);
   if (!g) return "";
-  if (g.ngay) return src === "NGL" ? "" : GIA_VN_NGAY[g.ngay] || "";
+  if (g.day) return (src === "NGL" ? GIA_NGL_DAY : src === "IML" ? GIA_IML_DAY : {})[g.day] || "";   // (03/12) IML 34 ngày = 350k (Trọng chốt)
+  if (g.ngay) return src === "NGL" ? "" : src === "IML" ? GIA_IML_DAY[g.ngay] || "" : GIA_VN_NGAY[g.ngay] || "";      // (03/12) IML không dùng nhầm bảng khách VN
   return (src === "NGL" ? GIA_NGL : src === "IML" ? GIA_IML : GIA_VN)[g.vang] || "";
 }
 export const isUsdV = (v) => /\$$/.test(String(v || ""));
