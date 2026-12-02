@@ -10,7 +10,7 @@ import { RefreshCw, Search, X, ChevronDown, Copy, Check } from "lucide-react";
 import "../index.css";
 import { cn, GoldBar, Coin, Gem } from "../ui.jsx";
 import { firebaseConfig } from "../firebase-config.js";
-import { T, NUT, TEN_NN } from "./lang.js";
+import { T, T_DAY, NUT, TEN_NN } from "./lang.js";
 
 const KHOA_RE = /^[a-z2-9]{20,40}$/;
 const AUTO_MS = 5 * 60 * 1000;
@@ -77,8 +77,11 @@ function ghiChu(x, t, f, now) {
   if (x.s === "tam") return t.tam;
   if (x.s === "gd") return t.gd;
   if (x.s === "dung") return t.r[x.r] || t.r.khac;
+  if (coDay(x) && !x.dy[3] && x.nhom === "run") return t.ns;      // (03/12) gói DAY: đang nâng sân (tặng), chưa tính trận
   return "";
 }
+// (03/12) gói DAY đối tác: dy = [số ngày, trận đã tính, trận cần, đã bắt đầu đếm 0/1, ngày đã qua x10, hạn chót (ngày)]
+const coDay = (x) => Array.isArray(x.dy) && x.dy.length >= 6 && x.s !== "noi";
 const nhan = (x, t) => (x.cn ? t.cnS : t.s[x.s]);   // nhãn trạng thái (01/12: chờ cập nhật DLS27)
 const full100 = (x) => x.s === "cho" || +x.mt >= 100;
 // dự kiến xong: gói vàng mới cày < 5% -> chưa đủ số liệu ("Đang tính"), tránh số vô lý kiểu ~164 ngày
@@ -90,6 +93,7 @@ const sapXong = (x) => { const d = dk(x); return d != null && d <= 1; };
 function textChep(x, t, f, now) {
   const a = [`${x.ten || x.n}${!x.ten && x.a ? " " + x.a : ""} — ${nhan(x, t)}`];
   if (x.tg > 0) a.push(`${f.n(x.g)}/${f.n(x.tg)} ${t.gold} (${f.pc(x.pc)})`);
+  else if (coDay(x)) a.push(`${t.dayM(f.n(x.dy[1]), f.n(x.dy[2]))} (${f.pc(x.pc)})`);
   else if (+x.td > 0) a.push(`${t.day(f.d1(Math.min(+x.nd || 0, +x.td)), f.d1(x.td))} (${f.pc(x.pc)})`);
   if (x.tk > 0) a.push(`${f.n(x.k)}/${f.n(x.tk)} ${t.gems}`);
   if (x.nhom === "run" && x.mt != null && x.s !== "noi") a.push(full100(x) ? t.full : `${t.matches} ${f.n(x.mt)}/100`);
@@ -112,7 +116,7 @@ function App() {
   const [now, setNow] = useState(Date.now());
   const [langPick, setLangPick] = useState(() => lsGet("tra:lang"));
   const lang = NGON_NGU.includes(langPick) ? langPick : data && NGON_NGU.includes(data.l) ? data.l : (navigator.language || "").toLowerCase().startsWith("vi") ? "vi" : "en";
-  const t = T[lang];
+  const t = useMemo(() => ({ ...T[lang], ...T_DAY[lang] }), [lang]);       // (03/12) + chữ gói DAY / thắng thua / khách đăng nhập
   const f = useFmt(lang);
   const [q, setQ] = useState("");
   const [loc, setLoc] = useState("all");
@@ -271,9 +275,12 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
   const tone = TONE_S[x.s];
   const coVang = x.tg > 0 && x.s !== "noi" && !x.cs;
   const coNgay = !x.tg && +x.td > 0 && x.s !== "noi";
-  const coSo = coVang || coNgay || (x.tk > 0 && x.s !== "noi");
+  const coDy = coDay(x);
+  const coSo = coVang || coNgay || coDy || (x.tk > 0 && x.s !== "noi");
+  const coTab = !!(x.wl || x.dn || coDy);                 // (03/12) có mục Tỉ lệ thắng thua / Khách đăng nhập
+  const [muc, setMuc] = useState("prog");
   const pct = Math.max(0, Math.min(100, +x.pc || 0));
-  const barTone = x.s === "xong" ? "ok" : x.s === "dung" ? "err" : coNgay ? "run" : "gold";
+  const barTone = x.s === "xong" ? "ok" : x.s === "dung" ? "err" : coNgay || coDy ? "run" : "gold";
   const gc = ghiChu(x, t, f, now);
   const ten = x.ten || x.n;
   return (
@@ -301,6 +308,23 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
       </button>
       {mo && (
         <div className="border-t border-line-2 px-3.5 pb-3 pt-2.5 text-[13px]">
+          {coTab && (
+            <div role="tablist" className="mb-2.5 flex gap-1 overflow-x-auto rounded-lg bg-wash p-0.5">
+              {[["prog", t.tabProg], ["wl", t.tabWl], ["dn", t.tabDn]].map(([m, ten]) => (
+                <button key={m} type="button" role="tab" aria-selected={muc === m} onClick={() => setMuc(m)}
+                  className={cn("h-7 shrink-0 cursor-pointer rounded-md px-2.5 text-[12.5px] font-semibold transition-colors", muc === m ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-ink-3 hover:text-ink")}>{ten}</button>
+              ))}
+            </div>
+          )}
+          {coTab && muc === "wl" ? <MucWl x={x} t={t} f={f} />
+          : coTab && muc === "dn" ? <MucDn x={x} t={t} f={f} />
+          : <>
+          {coDy && (
+            <div className="tnum text-ink-2">
+              <span className="font-semibold text-ink">{t.dayM(f.n(x.dy[1]), f.n(x.dy[2]))}</span>
+              {x.dy[3] ? <div className="mt-0.5 text-[12.5px] text-ink-3">{t.dl(f.d1(Math.min(x.dy[4] / 10, x.dy[5])), f.d1(x.dy[5]))}</div> : null}
+            </div>
+          )}
           {coVang && (
             <div className="tnum flex flex-wrap items-center gap-x-1 text-ink-2">
               <span className="font-semibold text-ink">{f.n(x.g)}</span><span>/ {f.n(x.tg)}</span><Coin className="size-[1.05em]" /><span className="sr-only">{t.gold}</span>
@@ -318,9 +342,68 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
             {x.t0 > 0 && <span><span className="text-ink-3">{t.received} </span><span className="font-medium text-ink-2">{f.dt(x.t0)}</span></span>}
             <Chep text={textChep(x, t, f, now)} t={t} />
           </div>
+          </>}
         </div>
       )}
     </article>
+  );
+}
+
+// (03/12) ngày 'YYYY-MM-DD' (giờ VN) -> 'DD/MM'
+const ngayNgan = (s) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(s)); return m ? `${m[2]}/${m[1]}` : String(s); };
+
+function MucWl({ x, t, f }) {
+  const a = Object.entries(x.wl || {}).filter(([, v]) => Array.isArray(v)).sort((p, q) => (p[0] < q[0] ? 1 : -1));
+  if (!a.length) return <p className="py-2 text-ink-3">{t.wlEmpty}</p>;
+  const tong = a.reduce((s, [, v]) => [s[0] + (+v[0] || 0), s[1] + (+v[1] || 0), s[2] + (+v[2] || 0)], [0, 0, 0]);
+  const pt = (v) => { const n = (+v[0] || 0) + (+v[1] || 0) + (+v[2] || 0); return n ? f.pc((100 * (+v[0] || 0)) / n) : "—"; };
+  const dong = (ten, v, dam) => (
+    <tr key={ten} className={cn("border-t border-line-2", dam && "font-semibold text-ink")}>
+      <td className="py-1 pr-2">{ten}</td><td className="px-1 text-right">{f.n((+v[0] || 0) + (+v[1] || 0) + (+v[2] || 0))}</td>
+      <td className="px-1 text-right text-ok-ink">{f.n(v[0])}</td><td className="px-1 text-right">{f.n(v[1])}</td>
+      <td className="px-1 text-right text-err-ink">{f.n(v[2])}</td><td className="pl-1 text-right font-semibold">{pt(v)}</td>
+    </tr>
+  );
+  return (
+    <div>
+      <table className="tnum w-full text-[12.5px] text-ink-2">
+        <thead><tr className="text-left text-[11.5px] text-ink-3"><th className="pb-1 font-medium">{t.cDate}</th><th className="px-1 text-right font-medium">{t.cM}</th>
+          <th className="px-1 text-right font-medium">{t.cW}</th><th className="px-1 text-right font-medium">{t.cD}</th><th className="px-1 text-right font-medium">{t.cL}</th><th className="pl-1 text-right font-medium">{t.cP}</th></tr></thead>
+        <tbody>{dong(t.total, tong, true)}{a.map(([d, v]) => dong(ngayNgan(d), v, false))}</tbody>
+      </table>
+      <p className="mt-1.5 text-[11.5px] text-ink-3">{t.wlNote}</p>
+    </div>
+  );
+}
+
+function MucDn({ x, t, f }) {
+  const [moNgay, setMoNgay] = useState(null);
+  const a = Object.entries(x.dn || {}).map(([d, v]) => [d, Array.isArray(v) ? +v[0] || 0 : +v || 0, Array.isArray(v) ? String(v[1] || "").split(",").filter(Boolean) : []])
+    .filter((z) => z[1] > 0).sort((p, q) => (p[0] < q[0] ? 1 : -1));
+  if (!a.length) return <p className="py-2 text-ink-3">{x.nhom === "run" ? t.dnEmpty : t.dnClear}</p>;
+  const tong = a.reduce((s, z) => s + z[1], 0);
+  return (
+    <div>
+      <div className="tnum mb-1.5 text-ink-2"><span className="font-semibold text-gold-ink">{t.times(f.n(tong))}</span> <span className="text-[12px] text-ink-3">· {t.dnTap}</span></div>
+      <ul className="divide-y divide-line-2 rounded-lg border border-line-2">
+        {a.map(([d, n, gio]) => (
+          <li key={d}>
+            <button type="button" onClick={() => setMoNgay(moNgay === d ? null : d)} aria-expanded={moNgay === d}
+              className="tnum flex w-full cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left text-[12.5px] hover:bg-wash">
+              <span className="font-medium text-ink">{ngayNgan(d)}</span><span className="ml-auto font-semibold text-ink">{t.times(f.n(n))}</span>
+              <ChevronDown className={cn("size-3.5 text-ink-3 transition-transform", moNgay === d && "rotate-180")} />
+            </button>
+            {moNgay === d && (
+              <div className="bg-wash px-2.5 pb-2 pt-1">
+                <div className="mb-1 text-[11.5px] text-ink-3">{t.dnTimes}</div>
+                <div className="tnum flex flex-wrap gap-1">{gio.length ? gio.map((h, i) => <span key={i} className="rounded-md border border-line bg-white px-1.5 py-px text-[12px] font-medium text-ink-2">{h}</span>) : <span className="text-[12px] text-ink-3">—</span>}</div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 text-[11.5px] leading-snug text-ink-3">{t.dnNote} {t.dnClear}</p>
+    </div>
   );
 }
 

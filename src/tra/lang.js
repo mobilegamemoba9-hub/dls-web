@@ -125,3 +125,48 @@ export const T = {
     lang: "Til", copy: "Holatni nusxalash", copied: "Nusxalandi", neu: "Yangi", show: "Ko‘rsatish", hide: "Yashirish",
   },
 };
+
+// (03/12) GÓI DAY đối tác ('vừa cày vừa tiêu', code 9DAY = 900 trận) + 2 mục mới trong chi tiết đơn: Tỉ lệ thắng thua, Khách đăng nhập.
+//   Giờ khách đăng nhập = giờ Việt Nam (máy ghi theo giờ VN). Bản BN / UZ do Claude dịch - nhờ đối tác xem lại.
+export const T_DAY = {
+  en: {
+    tabProg: "Progress", tabWl: "Win rate", tabDn: "Customer logins",
+    dayM: (a, b) => `${a}/${b} matches`, dl: (a, b) => `Time used: ${a} of ${b} days (deadline)`,
+    ns: "Upgrading the stadium to 85,000 first (free). Matches are counted after that.",
+    cDate: "Date", cM: "Matches", cW: "Win", cD: "Draw", cL: "Loss", cP: "Win %", total: "Total",
+    wlEmpty: "No finished matches recorded yet.", wlNote: "Only matches with a result screen are counted. Dates in Vietnam time.",
+    dnEmpty: "No customer logins detected during farming.", dnTimes: "Times (Vietnam time)", dnTap: "Tap a day to see the times.",
+    dnNote: "Each time the game reported the account was signed in on another device while we were farming. Playing during farming may get the account locked.",
+    dnClear: "Login records are cleared when the order ends.", times: (n) => `${n} times`,
+  },
+  vi: {
+    tabProg: "Tiến độ", tabWl: "Tỉ lệ thắng thua", tabDn: "Khách đăng nhập",
+    dayM: (a, b) => `${a}/${b} trận`, dl: (a, b) => `Thời gian: đã qua ${a} / ${b} ngày (hạn chót)`,
+    ns: "Đang nâng sân lên 85.000 trước (tặng khách). Sau đó mới bắt đầu tính trận.",
+    cDate: "Ngày", cM: "Trận", cW: "Thắng", cD: "Hòa", cL: "Thua", cP: "Tỉ lệ thắng", total: "Tổng",
+    wlEmpty: "Chưa có trận nào có kết quả.", wlNote: "Chỉ tính trận có màn kết quả. Ngày theo giờ Việt Nam.",
+    dnEmpty: "Chưa thấy khách đăng nhập trong lúc cày.", dnTimes: "Các mốc giờ (giờ Việt Nam)", dnTap: "Bấm vào một ngày để xem giờ.",
+    dnNote: "Mỗi lần game báo acc bị đăng nhập ở máy khác trong lúc đang cày. Vào chơi trong lúc cày có thể khiến acc bị khóa.",
+    dnClear: "Số liệu đăng nhập tự xóa khi đơn kết thúc.", times: (n) => `${n} lần`,
+  },
+  bn: {
+    tabProg: "অগ্রগতি", tabWl: "জয়ের হার", tabDn: "গ্রাহকের লগইন",
+    dayM: (a, b) => `${a}/${b} ম্যাচ`, dl: (a, b) => `সময়: ${b} দিনের মধ্যে ${a} দিন গেছে`,
+    ns: "প্রথমে স্টেডিয়াম 85,000 পর্যন্ত আপগ্রেড করা হচ্ছে (বিনামূল্যে)। এরপর ম্যাচ গণনা শুরু হবে।",
+    cDate: "তারিখ", cM: "ম্যাচ", cW: "জয়", cD: "ড্র", cL: "হার", cP: "জয় %", total: "মোট",
+    wlEmpty: "এখনও কোনো ফলাফলসহ ম্যাচ নেই।", wlNote: "শুধু ফলাফল স্ক্রিন দেখা ম্যাচ গণনা হয়। তারিখ ভিয়েতনাম সময় অনুযায়ী।",
+    dnEmpty: "ফার্মিং চলাকালে কোনো গ্রাহক লগইন পাওয়া যায়নি।", dnTimes: "সময় (ভিয়েতনাম সময়)", dnTap: "সময় দেখতে একটি দিনে চাপুন।",
+    dnNote: "ফার্মিং চলাকালে প্রতিবার গেম জানিয়েছে যে অ্যাকাউন্টটি অন্য ডিভাইসে লগইন করা হয়েছে। ফার্মিংয়ের সময় খেললে অ্যাকাউন্ট লক হতে পারে।",
+    dnClear: "অর্ডার শেষ হলে লগইনের তথ্য মুছে যায়।", times: (n) => `${n} বার`,
+  },
+  uz: {
+    tabProg: "Jarayon", tabWl: "G‘alaba foizi", tabDn: "Mijoz kirishlari",
+    dayM: (a, b) => `${a}/${b} o‘yin`, dl: (a, b) => `Muddat: ${b} kundan ${a} kun o‘tdi`,
+    ns: "Avval stadion 85 000 gacha yaxshilanmoqda (bepul). Shundan keyin o‘yinlar hisoblanadi.",
+    cDate: "Sana", cM: "O‘yin", cW: "G‘alaba", cD: "Durang", cL: "Mag‘lubiyat", cP: "G‘alaba %", total: "Jami",
+    wlEmpty: "Hali natijali o‘yin yo‘q.", wlNote: "Faqat natija ekrani chiqqan o‘yinlar hisoblanadi. Sanalar Vyetnam vaqti bo‘yicha.",
+    dnEmpty: "Farming paytida mijoz kirishi aniqlanmadi.", dnTimes: "Vaqtlar (Vyetnam vaqti)", dnTap: "Vaqtlarni ko‘rish uchun kunni bosing.",
+    dnNote: "Farming paytida o‘yin akkauntga boshqa qurilmadan kirilganini har safar xabar qilgan. Farming paytida o‘ynash akkauntni bloklashi mumkin.",
+    dnClear: "Buyurtma tugagach kirishlar ma’lumoti o‘chiriladi.", times: (n) => `${n} marta`,
+  },
+};
