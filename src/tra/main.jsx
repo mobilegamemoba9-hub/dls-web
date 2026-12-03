@@ -404,6 +404,7 @@ function NutDoiTac({ x, t, f, now }) {
   const [cho, setCho] = useState(null);         // {l, n, at} đang chờ máy trả lời
   const [hoi, setHoi] = useState(false);        // đang hỏi lại trước khi Tạm dừng
   const [loi, setLoi] = useState("");           // lỗi phía trình duyệt (net / timeout)
+  const [daDoc, setDaDoc] = useState(false);    // đã đọc xác nhận lần đầu chưa (chưa -> hiện "đang tải", không đoán trạng thái)
   const choRef = useRef(null);
   choRef.current = cho;
 
@@ -416,6 +417,7 @@ function NutDoiTac({ x, t, f, now }) {
         if (c && v.n === c.n && v.s !== "cho_dung" && v.s !== "cho_chay") setCho(null);
       }
     } catch { /* lần sau đọc lại */ }
+    setDaDoc(true);
   }, [x.qk]);
   useEffect(() => { doc(); const id = setInterval(() => { if (document.visibilityState === "visible") doc(); }, 60 * 1000); return () => clearInterval(id); }, [doc]);
   useEffect(() => {                                // đang chờ: hỏi 2 giây/lần, quá 2 phút -> báo máy chưa trả lời
@@ -437,7 +439,10 @@ function NutDoiTac({ x, t, f, now }) {
   // trạng thái hiển thị
   let st, nut;
   const s = xn ? xn.s : x.s === "tam" ? "dung" : "chay";
-  if (cho || s === "cho_dung" || s === "cho_chay") {
+  if (!daDoc) {
+    st = { tone: "", icon: LoaderCircle, spin: true, ten: d.tai };
+    nut = null;
+  } else if (cho || s === "cho_dung" || s === "cho_chay") {
     st = { tone: "wait", icon: LoaderCircle, spin: true, ten: d.cho };
     nut = { l: cho ? cho.l : s === "cho_chay" ? "chay" : "dung", tat: true };
   } else if (loi || s === "loi") {
@@ -471,7 +476,7 @@ function NutDoiTac({ x, t, f, now }) {
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-2.5 rounded-lg bg-[oklch(1_0_0/0.06)] py-1.5 pl-2.5 pr-1.5 text-[12.5px]">
+        <div className="flex min-h-12 items-center gap-2.5 rounded-lg bg-[oklch(1_0_0/0.06)] py-1.5 pl-2.5 pr-1.5 text-[12.5px]">
           <span role="status" aria-live="polite" className={cn("flex min-w-0 flex-1 items-center gap-1.5", mau)}>
             <Icon className={cn("size-[15px] shrink-0", st.spin && "animate-spin", st.icon === Pause && "fill-current")} aria-hidden="true" />
             <span className="min-w-0 leading-snug [overflow-wrap:anywhere]"><b className="font-semibold">{st.ten}</b>{st.luc && <span className="whitespace-nowrap text-ink-3"> · {st.luc}</span>}</span>

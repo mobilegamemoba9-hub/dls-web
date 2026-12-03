@@ -177,7 +177,7 @@ export const T_DT = {   // (03/12 tối) chữ gọn: bỏ "Ghim", bỏ "M15" tr
   en: {
     lab: "Partner", pin: "Pinned",
     run: "Running", dung: "Paused, game closed", dungTat: "Paused", admin: "Paused by admin",
-    tat: "Bot off", tatDem: "100 matches done today", cho: "Waiting for confirmation…",
+    tat: "Bot off", tatDem: "100 matches done today", cho: "Waiting for confirmation…", tai: "Loading…",
     at: (m, h) => h, auto: (h) => `Resumes ${h}`,
     ask: (h) => `The bot stops and closes the game in a few seconds. It resumes by itself at ${h}.`,
     cancel: "Cancel", pause: "Pause", resume: "Resume", retry: "Retry", resumed: "Resumed",
@@ -188,7 +188,7 @@ export const T_DT = {   // (03/12 tối) chữ gọn: bỏ "Ghim", bỏ "M15" tr
   vi: {
     lab: "Đối tác", pin: "Ghim",
     run: "Đang chạy", dung: "Đã dừng, game tắt", dungTat: "Đã dừng", admin: "Admin đang dừng",
-    tat: "Bot tắt", tatDem: "Đủ 100 trận hôm nay", cho: "Chờ máy xác nhận…",
+    tat: "Bot tắt", tatDem: "Đủ 100 trận hôm nay", cho: "Chờ máy xác nhận…", tai: "Đang tải…",
     at: (m, h) => h, auto: (h) => `Tự chạy lại ${h}`,
     ask: (h) => `Bot dừng và tắt game sau vài giây. Tự chạy lại lúc ${h}.`,
     cancel: "Hủy", pause: "Tạm dừng", resume: "Chạy lại", retry: "Thử lại", resumed: "Đã chạy lại",
@@ -199,7 +199,7 @@ export const T_DT = {   // (03/12 tối) chữ gọn: bỏ "Ghim", bỏ "M15" tr
   bn: {
     lab: "পার্টনার", pin: "পিন করা",
     run: "চলছে", dung: "বিরতি, গেম বন্ধ", dungTat: "বিরতিতে", admin: "অ্যাডমিন বিরতি দিয়েছে",
-    tat: "বট বন্ধ", tatDem: "আজকের 100 ম্যাচ শেষ", cho: "নিশ্চিতকরণের অপেক্ষা…",
+    tat: "বট বন্ধ", tatDem: "আজকের 100 ম্যাচ শেষ", cho: "নিশ্চিতকরণের অপেক্ষা…", tai: "লোড হচ্ছে…",
     at: (m, h) => h, auto: (h) => `${h}-এ আবার চালু`,
     ask: (h) => `কয়েক সেকেন্ডে বট থামবে ও গেম বন্ধ হবে। ${h}-এ নিজে চালু হবে।`,
     cancel: "বাতিল", pause: "বিরতি", resume: "আবার চালু", retry: "আবার চেষ্টা", resumed: "আবার চালু হয়েছে",
@@ -210,7 +210,7 @@ export const T_DT = {   // (03/12 tối) chữ gọn: bỏ "Ghim", bỏ "M15" tr
   uz: {
     lab: "Hamkor", pin: "Qadalgan",
     run: "Ishlayapti", dung: "To‘xtatildi, o‘yin yopildi", dungTat: "To‘xtatilgan", admin: "Admin to‘xtatgan",
-    tat: "Bot o‘chiq", tatDem: "Bugungi 100 o‘yin tugadi", cho: "Tasdiq kutilmoqda…",
+    tat: "Bot o‘chiq", tatDem: "Bugungi 100 o‘yin tugadi", cho: "Tasdiq kutilmoqda…", tai: "Yuklanmoqda…",
     at: (m, h) => h, auto: (h) => `${h} da davom etadi`,
     ask: (h) => `Bot bir necha soniyada to‘xtab, o‘yinni yopadi. ${h} da o‘zi davom etadi.`,
     cancel: "Bekor", pause: "To‘xtatish", resume: "Davom etish", retry: "Qayta", resumed: "Davom etdi",
