@@ -6,11 +6,11 @@
 //      NGL xếp số nhỏ lên trên, IML xếp ngày cũ rồi số nhỏ; nút chép tiến độ 1 đơn; nhãn "Mới" cho đơn vừa xong/dừng từ lần mở trước.
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { RefreshCw, Search, X, ChevronDown, Copy, Check } from "lucide-react";
+import { RefreshCw, Search, X, ChevronDown, Copy, Check, Pause, Play, CircleCheck, LoaderCircle, TriangleAlert, Pin, RotateCcw } from "lucide-react";
 import "../index.css";
 import { cn, GoldBar, Coin, Gem } from "../ui.jsx";
 import { firebaseConfig } from "../firebase-config.js";
-import { T, T_DAY, NUT, TEN_NN } from "./lang.js";
+import { T, T_DAY, T_DT, NUT, TEN_NN } from "./lang.js";
 
 const KHOA_RE = /^[a-z2-9]{20,40}$/;
 const AUTO_MS = 5 * 60 * 1000;
@@ -116,7 +116,7 @@ function App() {
   const [now, setNow] = useState(Date.now());
   const [langPick, setLangPick] = useState(() => lsGet("tra:lang"));
   const lang = NGON_NGU.includes(langPick) ? langPick : data && NGON_NGU.includes(data.l) ? data.l : (navigator.language || "").toLowerCase().startsWith("vi") ? "vi" : "en";
-  const t = useMemo(() => ({ ...T[lang], ...T_DAY[lang] }), [lang]);       // (03/12) + chữ gói DAY / thắng thua / khách đăng nhập
+  const t = useMemo(() => ({ ...T[lang], ...T_DAY[lang], dt: T_DT[lang] }), [lang]);       // (03/12) + chữ gói DAY / thắng thua / khách đăng nhập / thẻ đối tác
   const f = useFmt(lang);
   const [q, setQ] = useState("");
   const [loc, setLoc] = useState("all");
@@ -184,7 +184,8 @@ function App() {
     done: ds.filter((x) => x.nhom === "done").length, stop: ds.filter((x) => x.nhom === "stop").length }), [ds]);
   const qq = q.trim().toLowerCase().replace(/\s+/g, "");
   const loc2 = ds.filter((x) => (loc === "all" || (loc === "soon" ? sapXong(x) : x.nhom === loc)) && (!qq || String(x.n).toLowerCase().includes(qq) || String(x.ten || "").toLowerCase().replace(/\s+/g, "").includes(qq)));
-  const nhom = { run: loc2.filter((x) => x.nhom === "run").sort(cmp), done: loc2.filter((x) => x.nhom === "done").sort(cmp), stop: loc2.filter((x) => x.nhom === "stop").sort(cmp) };
+  const ghim = (a, b) => (b.qk && b.nhom === "run" ? 1 : 0) - (a.qk && a.nhom === "run" ? 1 : 0);   // (03/12) đơn đối tác ghim ô đầu
+  const nhom = { run: loc2.filter((x) => x.nhom === "run").sort((a, b) => ghim(a, b) || cmp(a, b)), done: loc2.filter((x) => x.nhom === "done").sort(cmp), stop: loc2.filter((x) => x.nhom === "stop").sort(cmp) };
   const moThat = (g) => mo[g] || loc === g || (loc === "soon" && g === "run") || !!qq;     // lọc đúng khu hoặc đang tìm -> tự mở
 
   const nodeT = data && data.t ? data.t * 1000 : 0;
@@ -283,9 +284,18 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
   const barTone = x.s === "xong" ? "ok" : x.s === "dung" ? "err" : coNgay || coDy ? "run" : "gold";
   const gc = ghiChu(x, t, f, now);
   const ten = x.ten || x.n;
+  const dt = !!(x.qk && x.nhom === "run");               // (03/12) đơn tặng đối tác: vạch xanh cờ Bangladesh + nút tạm dừng/chạy lại
   return (
-    <article className={cn("min-w-0 rounded-xl border bg-white transition-colors", mo ? "border-brand/50 shadow-[var(--shadow-card)]" : "border-line hover:border-ink-3/40")}>
-      <button type="button" onClick={onDoi} aria-expanded={mo} className="block w-full cursor-pointer px-3.5 py-2.5 text-left">
+    <article className={cn("relative min-w-0 overflow-hidden rounded-xl border bg-white transition-colors",
+      dt ? "border-[#b7d6c8] shadow-[var(--shadow-card)]" : mo ? "border-brand/50 shadow-[var(--shadow-card)]" : "border-line hover:border-ink-3/40")}>
+      {dt && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[#006a4e]" />}
+      {dt && (
+        <div className={cn("flex items-center gap-1.5 pt-2.5 text-[11.5px] font-semibold uppercase tracking-[0.02em] text-[#00563f]", "pl-[17px] pr-3.5")}>
+          <Co />{t.dt.lab}
+          <span className="ml-auto inline-flex items-center gap-0.5 font-medium normal-case text-ink-3"><Pin className="size-3" aria-hidden="true" />{t.dt.pin}</span>
+        </div>
+      )}
+      <button type="button" onClick={onDoi} aria-expanded={mo} className={cn("block w-full cursor-pointer py-2.5 text-left", dt ? "pl-[17px] pr-3.5 pt-1" : "px-3.5")}>
         <div className="flex items-center gap-2">
           {moi && <span className="shrink-0 rounded-md bg-brand px-1.5 py-px text-[10.5px] font-bold uppercase text-white">{t.neu}</span>}
           <span className={cn("min-w-0 flex-1 text-[14px] font-semibold leading-snug text-ink", mo ? "[overflow-wrap:anywhere]" : "truncate")} title={ten}>{ten}</span>
@@ -296,7 +306,7 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
         {coSo && <GoldBar pct={pct} tone={barTone} className="mt-1.5 h-1.5" />}
         <div className="tnum mt-1.5 flex items-center gap-x-2.5 text-[12.5px]">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
-            {(x.s !== "cay" || x.cs) && <span className={cn("inline-flex items-center gap-1 font-medium", CHU[tone])}><span className={cn("size-1.5 rounded-full", DOT[tone])} />{nhan(x, t)}</span>}
+            {(x.s !== "cay" || x.cs) && !dt && <span className={cn("inline-flex items-center gap-1 font-medium", CHU[tone])}><span className={cn("size-1.5 rounded-full", DOT[tone])} />{nhan(x, t)}</span>}
             {x.nhom === "run" && x.mt != null && x.s !== "noi" && x.s !== "cho" && (+x.mt >= 100
               ? <span className="font-medium text-wait-ink">{t.full}</span>
               : <span className="text-ink-2">{t.tran(f.n(x.mt))}</span>)}
@@ -306,6 +316,7 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
           {x.nhom !== "run" && x.tx > 0 && <span className="ml-auto shrink-0 text-ink-3">{f.dt(x.tx)}</span>}
         </div>
       </button>
+      {dt && <NutDoiTac x={x} t={t} f={f} now={now} />}
       {mo && (
         <div className="border-t border-line-2 px-3.5 pb-3 pt-2.5 text-[13px]">
           {coTab && (
@@ -346,6 +357,123 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
         </div>
       )}
     </article>
+  );
+}
+
+// ---------------------------------------------------------------- (03/12) THẺ ĐỐI TÁC: nút Tạm dừng / Chạy lại
+// Gửi: PUT /pub/yc/<qk> {l: "dung"|"chay", t: giờ máy chủ, n: mã lần bấm} (luật Firebase chỉ nhận đúng 3 ô này).
+// Xác nhận: GET /pub/xn/<qk> {s, k, t, n, m} do máy Xeon ghi. Sau khi bấm: hỏi 2 giây/lần tới khi máy trả lời đúng mã lần bấm (tối đa 2 phút).
+const XN_MOCK = typeof window !== "undefined" ? window.__TRA_XN_MOCK__ : undefined;
+const CHO_XN_MS = 120 * 1000;
+async function docXn(qk) {
+  if (XN_MOCK !== undefined) return typeof XN_MOCK === "function" ? XN_MOCK(qk) : XN_MOCK;
+  const r = await fetch(`${firebaseConfig.databaseURL}/pub/xn/${qk}.json`, { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+  if (!r.ok) throw new Error("net");
+  return r.json();
+}
+async function guiYc(qk, l, n) {
+  if (XN_MOCK !== undefined) { window.__TRA_YC__ = { qk, l, n }; return; }
+  const r = await fetch(`${firebaseConfig.databaseURL}/pub/yc/${qk}.json`, {
+    method: "PUT", credentials: "omit", referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ l, t: { ".sv": "timestamp" }, n }),
+  });
+  if (!r.ok) throw new Error("net");
+}
+
+function Co() {   // lá cờ Bangladesh nhỏ (vẽ bằng CSS, không dùng emoji)
+  return <span aria-hidden="true" className="relative inline-block h-[11px] w-4 shrink-0 rounded-[2px] bg-[#006a4e]"><span className="absolute left-[5px] top-[2.5px] size-1.5 rounded-full bg-[#f42a41]" /></span>;
+}
+
+function NutDoiTac({ x, t, f, now }) {
+  const d = t.dt;
+  const [xn, setXn] = useState(null);           // xác nhận mới nhất của máy
+  const [cho, setCho] = useState(null);         // {l, n, at} đang chờ máy trả lời
+  const [hoi, setHoi] = useState(false);        // đang hỏi lại trước khi Tạm dừng
+  const [loi, setLoi] = useState("");           // lỗi phía trình duyệt (net / timeout)
+  const choRef = useRef(null);
+  choRef.current = cho;
+
+  const doc = useCallback(async () => {
+    try {
+      const v = await docXn(x.qk);
+      if (v && typeof v === "object") {
+        setXn(v);
+        const c = choRef.current;
+        if (c && v.n === c.n && v.s !== "cho_dung" && v.s !== "cho_chay") setCho(null);
+      }
+    } catch { /* lần sau đọc lại */ }
+  }, [x.qk]);
+  useEffect(() => { doc(); const id = setInterval(() => { if (document.visibilityState === "visible") doc(); }, 60 * 1000); return () => clearInterval(id); }, [doc]);
+  useEffect(() => {                                // đang chờ: hỏi 2 giây/lần, quá 2 phút -> báo máy chưa trả lời
+    if (!cho) return undefined;
+    const id = setInterval(() => { if (Date.now() - cho.at > CHO_XN_MS) { setCho(null); setLoi("timeout"); } else doc(); }, 2000);
+    return () => clearInterval(id);
+  }, [cho, doc]);
+
+  const gui = async (l) => {
+    setHoi(false); setLoi("");
+    const n = Math.random().toString(36).slice(2, 12);
+    setCho({ l, n, at: Date.now() });
+    try { await guiYc(x.qk, l, n); } catch { setCho(null); setLoi("net"); }
+  };
+
+  const gio7 = f.hm(ve7h(now));
+  const may = xn && xn.m != null ? xn.m : (/\bM(\d+)\s*$/i.exec(String(x.ten || "")) || [])[1] || "";
+  const luc = xn && xn.t ? d.at(may, f.hm(xn.t * 1000)) : "";
+  // trạng thái hiển thị
+  let st, nut;
+  const s = xn ? xn.s : x.s === "tam" ? "dung" : "chay";
+  if (cho || s === "cho_dung" || s === "cho_chay") {
+    st = { tone: "wait", icon: LoaderCircle, spin: true, ten: d.cho };
+    nut = { l: cho ? cho.l : s === "cho_chay" ? "chay" : "dung", tat: true };
+  } else if (loi || s === "loi") {
+    const k = loi || (xn && xn.k) || "khac";
+    st = { tone: "err", icon: TriangleAlert, ten: d.err[k] || d.err.khac };
+    nut = { l: xn && xn.k === "admin" ? null : "lai" };
+  } else if (s === "dung") {
+    const admin = xn && xn.k === "admin";
+    st = { tone: "", icon: Pause, ten: admin ? d.admin : xn && xn.k === "bot_tat" ? d.dungTat : d.dung, luc: admin ? luc : d.auto(gio7) };
+    nut = admin ? null : { l: "chay" };
+  } else if (s === "tat") {
+    st = { tone: "", icon: Pause, ten: xn && xn.k === "ngu_dem" ? d.tatDem : d.tat, luc };
+    nut = null;
+  } else {
+    st = { tone: "run", icon: CircleCheck, ten: xn && xn.k === "7h" ? d.resumed : d.run, luc };
+    nut = { l: "dung" };
+  }
+  const lai = () => gui(cho ? cho.l : xn && xn.s === "dung" ? "chay" : "dung");
+  const Icon = st.icon;
+  const mau = { run: "text-[#00563f]", wait: "text-warn-ink", err: "text-err-ink", "": "text-ink-2" }[st.tone];
+  const bam = (l) => (l === "dung" ? () => setHoi(true) : l === "chay" ? () => gui("chay") : lai);
+
+  return (
+    <div className="pb-2.5 pl-[17px] pr-3.5">
+      {hoi ? (
+        <div className="rounded-[9px] bg-wash px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-2">
+          {d.ask(gio7)}
+          <div className="mt-2 flex justify-end gap-1.5">
+            <button type="button" onClick={() => setHoi(false)} className="inline-flex h-9 min-w-20 cursor-pointer items-center justify-center rounded-[9px] border border-line bg-white px-3 text-[13px] font-semibold text-ink hover:bg-wash">{d.cancel}</button>
+            <button type="button" onClick={() => gui("dung")} className="inline-flex h-9 min-w-[104px] cursor-pointer items-center justify-center gap-1.5 rounded-[9px] bg-[#006a4e] px-3 text-[13px] font-semibold text-white hover:bg-[#00563f]"><Pause className="size-3.5 fill-current" aria-hidden="true" />{d.pause}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2.5 border-t border-line-2 pt-2 text-[12.5px]">
+          <span role="status" aria-live="polite" className={cn("flex min-w-0 flex-1 items-center gap-1.5", mau)}>
+            <Icon className={cn("size-[15px] shrink-0", st.spin && "animate-spin", st.icon === Pause && "fill-current")} aria-hidden="true" />
+            <span className="min-w-0 leading-snug [overflow-wrap:anywhere]"><b className="font-semibold">{st.ten}</b>{st.luc && <span className="whitespace-nowrap text-ink-3"> · {st.luc}</span>}</span>
+          </span>
+          {nut && (nut.tat ? (
+            <button type="button" disabled className="inline-flex h-9 min-w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-line-2 bg-wash px-3 text-[13px] font-semibold text-ink-3">
+              {nut.l === "chay" ? <Play className="size-3.5 fill-current" aria-hidden="true" /> : <Pause className="size-3.5 fill-current" aria-hidden="true" />}{nut.l === "chay" ? d.resume : d.pause}</button>
+          ) : nut.l === "chay" ? (
+            <button type="button" onClick={bam("chay")} className="inline-flex h-9 min-w-[104px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] bg-[#006a4e] px-3 text-[13px] font-semibold text-white hover:bg-[#00563f]"><Play className="size-3.5 fill-current" aria-hidden="true" />{d.resume}</button>
+          ) : (
+            <button type="button" onClick={bam(nut.l)} className="inline-flex h-9 min-w-[104px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] border border-line bg-white px-3 text-[13px] font-semibold text-ink hover:bg-wash">
+              {nut.l === "lai" ? <RotateCcw className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5 fill-current" aria-hidden="true" />}{nut.l === "lai" ? d.retry : d.pause}</button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

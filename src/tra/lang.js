@@ -170,3 +170,52 @@ export const T_DAY = {
     dnClear: "Buyurtma tugagach kirishlar ma’lumoti o‘chiriladi.", times: (n) => `${n} marta`,
   },
 };
+
+// (03/12) ĐƠN TẶNG ĐỐI TÁC (acc chính của đối tác): thẻ ghim đầu mục Đang làm + nút Tạm dừng / Chạy lại.
+//   Máy Xeon xác nhận qua /pub/xn/<khóa>. Bản BN / UZ do Claude dịch - nhờ đối tác xem lại.
+export const T_DT = {
+  en: {
+    lab: "Partner", pin: "Pinned",
+    run: "Bot is running", dung: "Paused, game closed", dungTat: "Paused (bot off)", admin: "Paused by admin",
+    tat: "Bot is off", tatDem: "100 matches done today", cho: "Waiting for the machine to confirm…",
+    at: (m, h) => `M${m} ${h}`, auto: (h) => `Auto-resume ${h}`,
+    ask: (h) => `The bot will stop and close the game within a few seconds, then you can log in. It resumes by itself at ${h}, or when you press Resume.`,
+    cancel: "Cancel", pause: "Pause", resume: "Resume", retry: "Try again", resumed: "Bot resumed",
+    err: { het_han: "Request expired. Please try again.", admin: "Paused by admin. Please contact us.", khong_goi: "No active package on this account.",
+      khong_xac_nhan: "The bot did not confirm. We have been notified.", bat_lai: "Could not restart the bot. We have been notified.",
+      net: "Couldn't send. Check your connection.", timeout: "The machine did not answer. Please try again or contact us.", khac: "Something went wrong. Please contact us." },
+  },
+  vi: {
+    lab: "Đối tác", pin: "Ghim",
+    run: "Bot đang chạy", dung: "Đã tạm dừng, game đã tắt", dungTat: "Đang tạm dừng (bot tắt)", admin: "Admin đang tạm dừng",
+    tat: "Bot đang tắt", tatDem: "Đã đủ 100 trận hôm nay", cho: "Đang chờ máy xác nhận…",
+    at: (m, h) => `M${m} ${h}`, auto: (h) => `Tự chạy lại ${h}`,
+    ask: (h) => `Bot sẽ dừng và tắt game sau vài giây, sau đó bạn đăng nhập được. Bot tự chạy lại lúc ${h}, hoặc khi bạn bấm Chạy lại.`,
+    cancel: "Hủy", pause: "Tạm dừng", resume: "Chạy lại", retry: "Thử lại", resumed: "Đã chạy lại bot",
+    err: { het_han: "Lệnh quá hạn. Bấm lại giúp mình.", admin: "Admin đang tạm dừng. Liên hệ bọn mình.", khong_goi: "Acc này không có gói đang chạy.",
+      khong_xac_nhan: "Bot chưa xác nhận. Admin đã được báo.", bat_lai: "Chưa bật lại được bot. Admin đã được báo.",
+      net: "Không gửi được. Kiểm tra mạng.", timeout: "Máy chưa trả lời. Thử lại hoặc liên hệ bọn mình.", khac: "Có lỗi. Liên hệ bọn mình." },
+  },
+  bn: {
+    lab: "পার্টনার", pin: "পিন করা",
+    run: "বট চলছে", dung: "বিরতি দেওয়া হয়েছে, গেম বন্ধ", dungTat: "বিরতিতে (বট বন্ধ)", admin: "অ্যাডমিন বিরতি দিয়েছে",
+    tat: "বট বন্ধ", tatDem: "আজকের 100 ম্যাচ শেষ", cho: "মেশিনের নিশ্চিতকরণের অপেক্ষা…",
+    at: (m, h) => `M${m} ${h}`, auto: (h) => `${h}-এ নিজে চালু হবে`,
+    ask: (h) => `কয়েক সেকেন্ডের মধ্যে বট থামবে এবং গেম বন্ধ হবে, তারপর আপনি লগইন করতে পারবেন। ${h}-এ বা আপনি আবার চালু চাপলে বট নিজে চালু হবে।`,
+    cancel: "বাতিল", pause: "বিরতি", resume: "আবার চালু", retry: "আবার চেষ্টা", resumed: "বট আবার চালু হয়েছে",
+    err: { het_han: "অনুরোধের মেয়াদ শেষ। আবার চাপুন।", admin: "অ্যাডমিন বিরতি দিয়েছে। আমাদের সাথে যোগাযোগ করুন।", khong_goi: "এই অ্যাকাউন্টে কোনো চলমান প্যাকেজ নেই।",
+      khong_xac_nhan: "বট নিশ্চিত করেনি। আমাদের জানানো হয়েছে।", bat_lai: "বট আবার চালু করা যায়নি। আমাদের জানানো হয়েছে।",
+      net: "পাঠানো যায়নি। সংযোগ দেখুন।", timeout: "মেশিন উত্তর দেয়নি। আবার চেষ্টা করুন বা যোগাযোগ করুন।", khac: "কিছু ভুল হয়েছে। যোগাযোগ করুন।" },
+  },
+  uz: {
+    lab: "Hamkor", pin: "Qadalgan",
+    run: "Bot ishlayapti", dung: "To‘xtatildi, o‘yin yopildi", dungTat: "To‘xtatilgan (bot o‘chiq)", admin: "Admin to‘xtatgan",
+    tat: "Bot o‘chiq", tatDem: "Bugungi 100 o‘yin tugadi", cho: "Mashina tasdig‘i kutilmoqda…",
+    at: (m, h) => `M${m} ${h}`, auto: (h) => `${h} da o‘zi davom etadi`,
+    ask: (h) => `Bot bir necha soniyada to‘xtaydi va o‘yinni yopadi, keyin kirishingiz mumkin. ${h} da yoki Davom etish bosilganda o‘zi qayta ishlaydi.`,
+    cancel: "Bekor", pause: "To‘xtatish", resume: "Davom etish", retry: "Qayta urinish", resumed: "Bot qayta ishga tushdi",
+    err: { het_han: "So‘rov muddati o‘tdi. Qayta bosing.", admin: "Admin to‘xtatgan. Biz bilan bog‘laning.", khong_goi: "Bu akkauntda faol paket yo‘q.",
+      khong_xac_nhan: "Bot tasdiqlamadi. Bizga xabar berildi.", bat_lai: "Botni qayta ishga tushirib bo‘lmadi. Bizga xabar berildi.",
+      net: "Yuborilmadi. Internetni tekshiring.", timeout: "Mashina javob bermadi. Qayta urining yoki bog‘laning.", khac: "Xatolik. Biz bilan bog‘laning." },
+  },
+};
