@@ -284,18 +284,17 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
   const barTone = x.s === "xong" ? "ok" : x.s === "dung" ? "err" : coNgay || coDy ? "run" : "gold";
   const gc = ghiChu(x, t, f, now);
   const ten = x.ten || x.n;
-  const dt = !!(x.qk && x.nhom === "run");               // (03/12) đơn tặng đối tác: vạch xanh cờ Bangladesh + nút tạm dừng/chạy lại
+  const dt = !!(x.qk && x.nhom === "run");               // (03/12) đơn tặng đối tác: thẻ nền xanh đậm (gradient) + nút tạm dừng/chạy lại
   return (
-    <article className={cn("relative min-w-0 overflow-hidden rounded-xl border bg-white transition-colors",
-      dt ? "border-[#b7d6c8] shadow-[var(--shadow-card)]" : mo ? "border-brand/50 shadow-[var(--shadow-card)]" : "border-line hover:border-ink-3/40")}>
-      {dt && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[#006a4e]" />}
+    <article style={dt ? DT_NEN : undefined} className={cn("relative min-w-0 overflow-hidden rounded-xl border bg-white transition-colors",
+      dt ? "border-[oklch(1_0_0/0.08)] shadow-[0_10px_24px_-14px_oklch(0.27_0.055_168/0.8)]" : mo ? "border-brand/50 shadow-[var(--shadow-card)]" : "border-line hover:border-ink-3/40")}>
       {dt && (
-        <div className={cn("flex items-center gap-1.5 pt-2.5 text-[11.5px] font-semibold uppercase tracking-[0.02em] text-[#00563f]", "pl-[17px] pr-3.5")}>
+        <div className={cn("flex items-center gap-1.5 pt-2.5 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[oklch(0.84_0.14_85)]", "pl-3.5 pr-3.5")}>
           <Co />{t.dt.lab}
-          <span className="ml-auto inline-flex items-center gap-0.5 font-medium normal-case text-ink-3"><Pin className="size-3" aria-hidden="true" />{t.dt.pin}</span>
+          <Pin className="ml-auto size-3.5 text-ink-3" aria-label={t.dt.pin} />
         </div>
       )}
-      <button type="button" onClick={onDoi} aria-expanded={mo} className={cn("block w-full cursor-pointer py-2.5 text-left", dt ? "pl-[17px] pr-3.5 pt-1" : "px-3.5")}>
+      <button type="button" onClick={onDoi} aria-expanded={mo} className={cn("block w-full cursor-pointer py-2.5 text-left", dt ? "px-3.5 pt-1" : "px-3.5")}>
         <div className="flex items-center gap-2">
           {moi && <span className="shrink-0 rounded-md bg-brand px-1.5 py-px text-[10.5px] font-bold uppercase text-white">{t.neu}</span>}
           <span className={cn("min-w-0 flex-1 text-[14px] font-semibold leading-snug text-ink", mo ? "[overflow-wrap:anywhere]" : "truncate")} title={ten}>{ten}</span>
@@ -380,8 +379,23 @@ async function guiYc(qk, l, n) {
   if (!r.ok) throw new Error("net");
 }
 
+// Thẻ đối tác: cùng bộ màu "Xanh sân cỏ" của menu trang quản lí (index.css [data-shell="pitch"]): nền xanh có quầng sáng,
+// chữ vàng nhấn, ô mờ trắng 6%, nút sáng kiểu chip. Đổi biến màu ngay trên thẻ -> chữ/viền/thanh bên trong (kể cả phần mở rộng) tự sang màu tối.
+const DT_NEN = {
+  background: "radial-gradient(18rem 11rem at 0% 0%, oklch(0.42 0.08 165 / 0.7), transparent 70%), radial-gradient(16rem 10rem at 100% 100%, oklch(0.6 0.12 82 / 0.26), transparent 70%), linear-gradient(165deg, oklch(0.32 0.06 168) 0%, oklch(0.27 0.055 168) 100%)",
+  "--color-ink": "oklch(0.97 0.015 160)", "--color-ink-2": "oklch(0.88 0.03 162)", "--color-ink-3": "oklch(0.8 0.04 165)",
+  "--color-line": "oklch(1 0 0 / 0.14)", "--color-line-2": "oklch(1 0 0 / 0.1)", "--color-wash": "oklch(1 0 0 / 0.06)",
+  "--color-white": "oklch(1 0 0 / 0.12)",
+  "--color-gold": "oklch(0.79 0.15 82)", "--color-gold-deep": "oklch(0.7 0.15 70)", "--color-gold-ink": "oklch(0.84 0.14 85)",
+  "--color-run": "oklch(0.79 0.15 82)", "--color-run-ink": "oklch(0.84 0.14 85)",
+  "--color-ok": "oklch(0.78 0.14 155)", "--color-ok-ink": "oklch(0.86 0.12 155)", "--color-err": "oklch(0.7 0.17 27)", "--color-err-ink": "oklch(0.82 0.1 27)",
+  "--color-warn-ink": "oklch(0.86 0.12 70)", "--color-wait-ink": "oklch(0.84 0.08 300)",
+};
+const NUT_CHINH = "inline-flex h-9 min-w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[oklch(0.95_0.035_160)] px-3 text-[13px] font-semibold text-[oklch(0.3_0.06_168)] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[oklch(0.79_0.15_82)]";
+const NUT_PHU = "inline-flex h-9 min-w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[oklch(1_0_0/0.12)] px-3 text-[13px] font-semibold text-[oklch(0.97_0.015_160)] transition-colors hover:bg-[oklch(1_0_0/0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[oklch(0.79_0.15_82)]";
+
 function Co() {   // lá cờ Bangladesh nhỏ (vẽ bằng CSS, không dùng emoji)
-  return <span aria-hidden="true" className="relative inline-block h-[11px] w-4 shrink-0 rounded-[2px] bg-[#006a4e]"><span className="absolute left-[5px] top-[2.5px] size-1.5 rounded-full bg-[#f42a41]" /></span>;
+  return <span aria-hidden="true" className="relative inline-block h-[11px] w-4 shrink-0 rounded-[2px] bg-[#006a4e] ring-1 ring-[rgb(255_255_255/0.55)]"><span className="absolute left-[5px] top-[2.5px] size-1.5 rounded-full bg-[#f42a41]" /></span>;
 }
 
 function NutDoiTac({ x, t, f, now }) {
@@ -443,32 +457,32 @@ function NutDoiTac({ x, t, f, now }) {
   }
   const lai = () => gui(cho ? cho.l : xn && xn.s === "dung" ? "chay" : "dung");
   const Icon = st.icon;
-  const mau = { run: "text-[#00563f]", wait: "text-warn-ink", err: "text-err-ink", "": "text-ink-2" }[st.tone];
+  const mau = { run: "text-[oklch(0.86_0.12_155)]", wait: "text-warn-ink", err: "text-err-ink", "": "text-ink-2" }[st.tone];
   const bam = (l) => (l === "dung" ? () => setHoi(true) : l === "chay" ? () => gui("chay") : lai);
 
   return (
-    <div className="pb-2.5 pl-[17px] pr-3.5">
+    <div className="px-3.5 pb-2.5">
       {hoi ? (
-        <div className="rounded-[9px] bg-wash px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-2">
+        <div className="rounded-lg bg-[oklch(1_0_0/0.06)] px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-2">
           {d.ask(gio7)}
           <div className="mt-2 flex justify-end gap-1.5">
-            <button type="button" onClick={() => setHoi(false)} className="inline-flex h-9 min-w-20 cursor-pointer items-center justify-center rounded-[9px] border border-line bg-white px-3 text-[13px] font-semibold text-ink hover:bg-wash">{d.cancel}</button>
-            <button type="button" onClick={() => gui("dung")} className="inline-flex h-9 min-w-[104px] cursor-pointer items-center justify-center gap-1.5 rounded-[9px] bg-[#006a4e] px-3 text-[13px] font-semibold text-white hover:bg-[#00563f]"><Pause className="size-3.5 fill-current" aria-hidden="true" />{d.pause}</button>
+            <button type="button" onClick={() => setHoi(false)} className={cn(NUT_PHU, "min-w-20")}>{d.cancel}</button>
+            <button type="button" onClick={() => gui("dung")} className={NUT_CHINH}><Pause className="size-3.5 fill-current" aria-hidden="true" />{d.pause}</button>
           </div>
         </div>
       ) : (
-        <div className="flex items-center gap-2.5 border-t border-line-2 pt-2 text-[12.5px]">
+        <div className="flex items-center gap-2.5 rounded-lg bg-[oklch(1_0_0/0.06)] py-1.5 pl-2.5 pr-1.5 text-[12.5px]">
           <span role="status" aria-live="polite" className={cn("flex min-w-0 flex-1 items-center gap-1.5", mau)}>
             <Icon className={cn("size-[15px] shrink-0", st.spin && "animate-spin", st.icon === Pause && "fill-current")} aria-hidden="true" />
             <span className="min-w-0 leading-snug [overflow-wrap:anywhere]"><b className="font-semibold">{st.ten}</b>{st.luc && <span className="whitespace-nowrap text-ink-3"> · {st.luc}</span>}</span>
           </span>
           {nut && (nut.tat ? (
-            <button type="button" disabled className="inline-flex h-9 min-w-[104px] shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-line-2 bg-wash px-3 text-[13px] font-semibold text-ink-3">
+            <button type="button" disabled className="inline-flex h-9 min-w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[oklch(1_0_0/0.06)] px-3 text-[13px] font-semibold text-[oklch(0.8_0.04_165)]">
               {nut.l === "chay" ? <Play className="size-3.5 fill-current" aria-hidden="true" /> : <Pause className="size-3.5 fill-current" aria-hidden="true" />}{nut.l === "chay" ? d.resume : d.pause}</button>
           ) : nut.l === "chay" ? (
-            <button type="button" onClick={bam("chay")} className="inline-flex h-9 min-w-[104px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] bg-[#006a4e] px-3 text-[13px] font-semibold text-white hover:bg-[#00563f]"><Play className="size-3.5 fill-current" aria-hidden="true" />{d.resume}</button>
+            <button type="button" onClick={bam("chay")} className={NUT_CHINH}><Play className="size-3.5 fill-current" aria-hidden="true" />{d.resume}</button>
           ) : (
-            <button type="button" onClick={bam(nut.l)} className="inline-flex h-9 min-w-[104px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[9px] border border-line bg-white px-3 text-[13px] font-semibold text-ink hover:bg-wash">
+            <button type="button" onClick={bam(nut.l)} className={NUT_PHU}>
               {nut.l === "lai" ? <RotateCcw className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5 fill-current" aria-hidden="true" />}{nut.l === "lai" ? d.retry : d.pause}</button>
           ))}
         </div>
