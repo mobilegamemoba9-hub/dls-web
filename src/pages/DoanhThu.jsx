@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Plus, Trash2, ClipboardCopy, Check, ChevronDown, CircleCheck } from "lucide-react";
-import { Card, CardHead, Badge, Button, Segmented, CountUp, useReducedMotion, cn } from "../ui.jsx";
+import { Card, CardHead, Badge, Button, Segmented, CountUp, useReducedMotion, DateBtn, cn } from "../ui.jsx";
 import { isUsd, inkOn, fmt } from "../data.js";
 import { money as tien, ymd } from "../store.js";
 import { Chip } from "./Don.jsx";
@@ -286,9 +286,9 @@ function DebtCard({ d, rate, orders, cn, onSave }) {
         <div className="min-w-0">
           <h3 className="text-[16px] font-semibold">{d.n}</h3>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-3">Kỳ đang mở từ
-            <input type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} aria-label={`Ngày bắt đầu kỳ ${d.n}`} className="tnum h-7 rounded-lg border border-line bg-white px-1.5 text-[13px] text-ink-2 focus:border-brand focus:outline-none" />
+            <DateBtn value={from} max={today} onChange={(e) => setFrom(e.target.value)} label={`Ngày bắt đầu kỳ ${d.n}`} className="text-ink-2" />
             đến
-            <input type="date" value={den} min={from} max={today} onChange={(e) => setDenTay(e.target.value === today ? "" : e.target.value)} aria-label={`Ngày cuối kỳ ${d.n}`} className={`tnum h-7 rounded-lg border bg-white px-1.5 text-[13px] focus:border-brand focus:outline-none ${den < today ? "border-brand text-ink" : "border-line text-ink-2"}`} />
+            <DateBtn value={den} min={from} max={today} onChange={(e) => setDenTay(e.target.value === today ? "" : e.target.value)} label={`Ngày cuối kỳ ${d.n}`} className={den < today ? "border-brand text-ink" : "text-ink-2"} />
             {den < today && <button type="button" onClick={() => setDenTay("")} className="cursor-pointer text-[12.5px] font-medium text-brand-ink hover:underline">về hôm nay</button>}
             · {d.cur === "usd" ? "tính bằng đô" : "tính bằng tiền Việt"}</p>
           {sau > 0 && <p className="mt-0.5 text-[12px] text-ink-2">{sau} đơn có giá sau ngày {d2(den).slice(0, 5)} để sang kỳ sau.</p>}

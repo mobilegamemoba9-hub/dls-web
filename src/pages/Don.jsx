@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback, memo } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { Plus, Search, ArrowDownToLine, X, ChevronDown, Upload, FileUp, Check, CheckCheck, Trash2, RotateCcw, Link2, ExternalLink } from "lucide-react";
-import { Badge, CopyBtn, Button, Segmented, GoldBar, Coin, DpIcon, cn } from "../ui.jsx";
+import { Plus, Search, ArrowDownToLine, X, ChevronDown, Upload, FileUp, Check, CheckCheck, Trash2, RotateCcw, Link2, ExternalLink, StickyNote } from "lucide-react";
+import { Badge, CopyBtn, Button, Segmented, GoldBar, Coin, DpIcon, DateBtn, cn } from "../ui.jsx";
 import { isUsd, fmt, curOf, tinhHan } from "../data.js";
 import { ymd, KT_TEXT, KT_NGAN } from "../store.js";
 import { docSheet, keHoachNhap } from "../nhap.js";
@@ -118,7 +118,7 @@ export default function Don({ orders: raw, prices, onSave, ready, reporting }) {
 
       {/* bộ lọc */}
       <div className="space-y-3 rounded-[var(--radius-card)] border border-line bg-white p-3 shadow-[var(--shadow-card)]">
-        <Segmented label="Lọc đơn" value={tab} onChange={setTab}
+        <Segmented label="Lọc đơn" value={tab} onChange={setTab} scroll
           items={[
             { k: "all", l: "Tất cả" },
             { k: "cay", l: "Đang cày", c: C.cay },
@@ -207,20 +207,21 @@ const Row = memo(function Row({ x, prices, update, flash, rowRef }) {
   );
 });
 const CardRow = memo(function CardRow({ x, prices, update, flash, rowRef }) {
+  const [moNote, setMoNote] = useState(false);   // (05/12) ô ghi chú chỉ hiện khi đơn có ghi chú hoặc bấm nút ghi chú
   return (
-    <li ref={rowRef} className={cn("rounded-2xl border border-line bg-white p-4 shadow-[var(--shadow-card)] [content-visibility:auto] [contain-intrinsic-size:auto_250px]", flash && "ring-2 ring-gold")}>
-      <div className="flex items-start gap-1"><span className="min-w-0 flex-1 text-[14.5px] leading-snug font-semibold break-all">{x.name}</span><CopyBtn text={x.name} className="-mt-1 -mr-1" /></div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5"><Src s={x.src} /><Where x={x} /><span className="ml-auto flex items-center gap-1.5"><QuickXong x={x} update={update} /><StatusPick x={x} update={update} /></span></div>
-      <div className="mt-3"><Progress x={x} wide /></div>
-      <dl className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-wash/70 px-3 py-2 text-[13px]">
-        <div><dt className="text-ink-3">Đến hạn</dt><dd className="tnum font-medium"><DueCell x={x} prices={prices} update={update} /></dd></div>
-        <div><dt className="text-ink-3">Còn lại</dt><dd><Left x={x} /></dd></div>
-      </dl>
-      <div className="mt-3 flex items-center gap-3">
-        <span className="text-[12.5px] text-ink-3">Doanh thu</span>
-        <PricePicker value={x.rev} tu={x.revTu} cur={curOf(x.src)} src={x.src} prices={prices} none={x.st === "ban"} onPick={(v) => update(x.id, { rev: v })} />
+    <li ref={rowRef} className={cn("rounded-2xl border border-line bg-white px-3.5 py-3 shadow-[var(--shadow-card)] [content-visibility:auto] [contain-intrinsic-size:auto_170px] sm:p-4", flash && "ring-2 ring-gold")}>
+      <div className="flex items-start gap-0.5"><span className="min-w-0 flex-1 text-[14.5px] leading-snug font-semibold break-all">{x.name}</span><CopyBtn text={x.name} className="-mt-1" />
+        {!x.note && !moNote && <button type="button" onClick={() => setMoNote(true)} aria-label={`Thêm ghi chú đơn ${x.name}`} title="Thêm ghi chú" className="-mt-1 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-3 hover:bg-wash hover:text-ink"><StickyNote className="size-4" /></button>}
+        <span className="-mt-0.5 -mr-1 inline-flex h-7 items-center"><DelBtn x={x} update={update} /></span></div>
+      <div className="mt-1 flex flex-wrap items-center gap-1.5"><Src s={x.src} /><Where x={x} /><span className="ml-auto flex items-center gap-1.5"><QuickXong x={x} update={update} /><StatusPick x={x} update={update} /></span></div>
+      <div className="mt-2"><Progress x={x} wide /></div>
+      {/* (05/12) gọn cho điện thoại: hạn · còn lại · giá chung 1 hàng (trước là ô xám 2 cột + hàng "Doanh thu" riêng) */}
+      <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-[13px]">
+        <span className="text-ink-3">Hạn</span><span className="tnum font-medium"><DueCell x={x} prices={prices} update={update} /></span>
+        <span className="text-ink-3">·</span><Left x={x} />
+        <span className="ml-auto"><PricePicker value={x.rev} tu={x.revTu} cur={curOf(x.src)} src={x.src} prices={prices} none={x.st === "ban"} onPick={(v) => update(x.id, { rev: v })} /></span>
       </div>
-      <div className="mt-2.5 flex items-center gap-2"><div className="min-w-0 flex-1"><Note x={x} update={update} wide /></div><DelBtn x={x} update={update} /></div>
+      {(x.note || moNote) && <div className="mt-1.5"><Note x={x} update={update} wide autoFocus={moNote && !x.note} onDone={() => setMoNote(false)} /></div>}
     </li>
   );
 });
@@ -251,8 +252,8 @@ function DueCell({ x, prices, update }) {
   if (!tay) return CHUA_FULL.test(x.name) || x.san ? <span className="inline-flex flex-wrap items-center gap-1.5">{x.due}<SanDays x={x} update={update} /></span> : x.due;
   return (
     <span className="inline-flex items-center gap-1">
-      <input type="date" value={x.han || ""} onChange={(e) => update(x.id, { han: e.target.value })} aria-label={`Ngày đến hạn đơn ${x.name}`}
-        title="Giá này không có số ngày cày: chọn ngày đến hạn tay" className={cn("tnum h-7 w-[124px] rounded-lg border px-1.5 text-[12.5px]", x.han ? "border-line bg-white" : "border-dashed border-warn/60 bg-warn-soft text-warn-ink")} />
+      <DateBtn value={x.han || ""} onChange={(e) => update(x.id, { han: e.target.value })} label={`Ngày đến hạn đơn ${x.name}`}
+        title="Giá này không có số ngày cày: chọn ngày đến hạn tay" className={cn("text-[12.5px]", x.han ? "" : "border-dashed border-warn/60 bg-warn-soft text-warn-ink")} />
     </span>
   );
 }
@@ -378,11 +379,11 @@ function Select({ value, onChange, opts, label, className }) {
   );
 }
 
-function Note({ x, update, wide }) {
+function Note({ x, update, wide, autoFocus, onDone }) {
   const [v, setV] = useState(x.note);
   useEffect(() => setV(x.note), [x.note]);
   return (
-    <input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v !== x.note && update(x.id, { note: v })} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+    <input value={v} autoFocus={autoFocus} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v !== x.note) update(x.id, { note: v }); if (onDone) onDone(); }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       placeholder="Thêm ghi chú" aria-label={`Ghi chú đơn ${x.name}`}
       className={cn("h-8 rounded-lg border border-transparent bg-transparent px-2 text-[13px] text-ink placeholder:text-ink-3/80 hover:border-line focus:border-brand focus:bg-white focus:outline-none focus:ring-3 focus:ring-brand/15", wide ? "w-full border-line-2 bg-wash/50" : "w-[112px]")} />
   );

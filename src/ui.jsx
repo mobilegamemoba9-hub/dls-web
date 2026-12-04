@@ -148,12 +148,13 @@ export function CopyBtn({ text, className }) {
 }
 
 /* ---------- Segmented (lọc) ---------- */
-export function Segmented({ items, value, onChange, className, label }) {
+export function Segmented({ items, value, onChange, className, label, scroll }) {
+  // scroll: điện thoại = 1 hàng vuốt ngang (khỏi chiếm 3-4 hàng), màn rộng = xuống dòng như cũ
   return (
-    <div role="tablist" aria-label={label} className={cn("flex flex-wrap gap-1 rounded-2xl bg-wash p-1", className)}>
+    <div role="tablist" aria-label={label} className={cn("flex flex-wrap gap-1 rounded-2xl bg-wash p-1", scroll && "max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none]", className)}>
       {items.map((it) => (
         <button key={it.k} role="tab" aria-selected={value === it.k} type="button" onClick={() => onChange(it.k)}
-          className={cn("inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium transition-colors cursor-pointer",
+          className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer",
             value === it.k ? "bg-white text-ink shadow-[0_1px_3px_oklch(0.3_0.04_168/0.15)]" : "text-ink-2 hover:text-ink")}>
           {it.dot && <Dot tone={it.dot} className="size-2" />}
           {it.l}
@@ -161,6 +162,19 @@ export function Segmented({ items, value, onChange, className, label }) {
         </button>
       ))}
     </div>
+  );
+}
+
+/* (05/12) ô chọn ngày gọn: hiện dd/mm/yyyy, bấm mở lịch. iPhone tự vẽ ô ngày kiểu "ngày 22 thg 11, 2026" quá dài, xuống 2 dòng */
+export function DateBtn({ value, onChange, label, className, ...rest }) {
+  const ok = /^\d{4}-\d{2}-\d{2}$/.test(value || "");
+  return (
+    <span className={cn("relative inline-flex h-7 shrink-0 items-center rounded-lg border border-line bg-white px-2 text-[13px] whitespace-nowrap tnum focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/15", className)}>
+      {ok ? `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}` : "chọn ngày"}
+      <input type="date" value={value || ""} onChange={onChange} aria-label={label} {...rest}
+        onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* trình duyệt cũ: tự mở */ } }}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+    </span>
   );
 }
 

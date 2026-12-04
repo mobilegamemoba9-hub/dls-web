@@ -75,10 +75,10 @@ export default function May({ code, live }) {
       </div>
 
       {/* chọn máy */}
-      <nav aria-label="Chọn máy" className="flex flex-wrap gap-2">
+      <nav aria-label="Chọn máy" className="flex gap-2 max-sm:overflow-x-auto max-sm:pb-1 max-sm:[scrollbar-width:none] sm:flex-wrap">
         {machines.map((x) => (
           <a key={x.code} href={`#may/${x.code}`} aria-current={x.code === cur ? "page" : undefined}
-            className={cn("inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-[14px] font-semibold transition-colors tnum",
+            className={cn("inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-3 text-[14px] font-semibold transition-colors tnum",
               x.code === cur ? "border-shell bg-shell text-shell-ink" : x.s === "none" ? "border-dashed border-line bg-white/50 text-ink-3 hover:bg-white" : "border-line bg-white text-ink hover:bg-wash")}>
             <Dot tone={MS[x.s].tone} pulse={x.s === "err"} className="size-2" />{x.code}
             {real && x.s !== "none" && x.cu && <span title={`Bản cũ ${x.ban} - chưa cài gói WEB_TOMTAT_C`} className={cn("text-[11px] font-semibold", x.code === cur ? "opacity-80" : "text-warn-ink")}>cũ</span>}
@@ -110,7 +110,7 @@ export default function May({ code, live }) {
         </div>
       )}
 
-      {m.s !== "none" && <Segmented label="Lọc tab theo trạng thái" value={f} onChange={setF} className="w-fit max-w-full"
+      {m.s !== "none" && <Segmented label="Lọc tab theo trạng thái" value={f} onChange={setF} scroll className="w-fit max-w-full"
         items={[
           { k: "all", l: "Tất cả", c: tabs.length },
           { k: "cay", l: "Đang cày", dot: "run", c: cnt("cay") },
@@ -179,33 +179,29 @@ function TabCard({ t, real, nut, nut7 = false, gui, cho = [], may, dm = null }) 
   }
 
   return (
-    <article className={cn("rounded-2xl border bg-white px-4 pt-3.5 pb-4 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-float)]", t.k === "warn" ? "border-warn/40" : "border-line")}>
+    <article className={cn("rounded-2xl border bg-white px-3.5 py-3 shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-float)] sm:px-4 sm:pt-3.5 sm:pb-4", t.k === "warn" ? "border-warn/40" : "border-line")}>
       <div className="flex items-center gap-2">
         <span className="tnum text-[13px] font-semibold text-ink-3">Tab {t.i}</span>
         <Badge tone={st.tone} dot>{st.l}</Badge>
+        <span className="ml-auto tnum text-[13px] font-semibold">{Math.round(pct)}%</span>
       </div>
-      <div className="mt-1.5 truncate text-[14.5px] font-semibold" title={t.name}>{t.name}</div>
+      <div className="mt-1 truncate text-[14.5px] font-semibold" title={t.name}>{t.name}</div>
 
-      <div className="mt-3 flex items-baseline justify-between text-[13px]">
-        <span className="flex items-center gap-1"><Gold n={t.g} className="text-gold-ink" /><span className="text-ink-3">{real && !t.tg && t.td ? `· gói ${t.td} ngày` : `/ ${fmt(t.tg)}`}</span></span>
-        <span className="tnum font-semibold">{Math.round(pct)}%</span>
-      </div>
-      <GoldBar pct={pct} className="mt-1.5" />
-
-      <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line-2 pt-3">
-        <span className="w-full text-[12px] text-ink-3">Sản lượng hôm nay</span>
-        <HudPill kind="gem" n={t.kc} />
-        <HudPill kind="coin" n={t.today} />
+      <div className="mt-1.5 flex items-center gap-2.5 text-[13px]">
+        <span className="flex shrink-0 items-center gap-1"><Gold n={t.g} className="text-gold-ink" /><span className="text-ink-3">{real && !t.tg && t.td ? `· gói ${t.td} ngày` : `/ ${fmt(t.tg)}`}</span></span>
+        <GoldBar pct={pct} className="flex-1" />
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
-        <div><dt className="text-ink-3">Trận hôm nay</dt><dd className={cn("tnum font-semibold", t.mt >= 100 && "text-wait-ink")}>{t.mt}<span className="font-normal text-ink-3">/100</span></dd></div>
-        <div><dt className="text-ink-3">Dự kiến xong</dt><dd className={cn("font-semibold", eta === "Hôm nay" && "text-ok-ink")}>{t.k === "cho" ? `${eta} · chờ 7h` : eta}</dd></div>
-        {real && t.tk > 0 && <div><dt className="text-ink-3">Kim cương gói</dt><dd className="flex items-center gap-1"><Gems n={t.kt} className="text-gem-ink" /><span className="text-ink-3">/ {fmt(t.tk)}</span></dd></div>}
-        {real && t.bd && <div><dt className="text-ink-3">Bắt đầu</dt><dd className="tnum font-semibold">{t.bd.slice(8, 10)}/{t.bd.slice(5, 7)} {t.bd.slice(11, 16)}</dd></div>}
-      </dl>
-      {real && t.san > 0 && <p className="mt-2 text-[12.5px] text-ink-3">Acc chưa full sân · tính theo số dư (đã trừ phí sân {fmt(t.san)})</p>}
-      {t.health && <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-warn-soft px-2.5 py-1.5 text-[13px] font-medium text-warn-ink"><AlertTriangle className="size-3.5" />{t.health}</p>}
+      {/* (05/12) gọn cho điện thoại: sản lượng + trận + dự kiến + bắt đầu gộp thành dòng chữ nhỏ (trước 3 khối riêng) */}
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line-2 pt-2.5 text-[13px]">
+        <span className="flex items-center gap-2"><span className="text-ink-3">Hôm nay</span><HudPill kind="gem" n={t.kc} className="text-[14px]" /><HudPill kind="coin" n={t.today} className="text-[14px]" /></span>
+        <span className="tnum"><span className="text-ink-3">Trận </span><b className={cn(t.mt >= 100 && "text-wait-ink")}>{t.mt}</b><span className="text-ink-3">/100</span></span>
+        <span><span className="text-ink-3">Xong </span><b className={cn(eta === "Hôm nay" && "text-ok-ink")}>{t.k === "cho" ? `${eta} · chờ 7h` : eta}</b></span>
+        {real && t.tk > 0 && <span className="flex items-center gap-1"><span className="text-ink-3">KC gói</span><Gems n={t.kt} className="text-gem-ink" /><span className="text-ink-3">/ {fmt(t.tk)}</span></span>}
+        {real && t.bd && <span className="tnum"><span className="text-ink-3">Bắt đầu </span><b>{t.bd.slice(8, 10)}/{t.bd.slice(5, 7)} {t.bd.slice(11, 16)}</b></span>}
+      </div>
+      {real && t.san > 0 && <p className="mt-1.5 text-[12.5px] text-ink-3">Acc chưa full sân · tính theo số dư (đã trừ phí sân {fmt(t.san)})</p>}
+      {t.health && <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-warn-soft px-2.5 py-1.5 text-[13px] font-medium text-warn-ink"><AlertTriangle className="size-3.5" />{t.health}</p>}
       {nut && <NutTab t={t} gui={gui} cho={cho} may={may} dm={dm} nut7={nut7} />}
     </article>
   );
