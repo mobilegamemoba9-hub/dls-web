@@ -264,8 +264,14 @@ const GIA_VN_NGAY = { 9: "100.000đ", 18: "200.000đ", 24: "250.000đ", 34: "350
 const GIA_IML = { ...GIA_VN, 30: "50.000đ", 110: "150.000đ", 230: "300.000đ" };
 const GIA_NGL = { 30: "1.5$", 60: "3.1$", 130: "6.3$", 200: "9.5$", 350: "15.9$", 570: "23.8$" };
 // (03/12) gói VỪA CÀY VỪA TIÊU của đối tác (code '9DAY', tên NGL100.9DAY.3/12(1234) M0) - bảng giá Trọng gửi 03/12. Số ngày khác bảng -> để trống, Trọng tự chọn.
-const GIA_IML_DAY = { 4: "50.000đ", 9: "100.000đ", 14: "150.000đ", 18: "200.000đ", 24: "250.000đ", 28: "300.000đ", 34: "350.000đ" };
-const GIA_NGL_DAY = { 4: "1.5$", 8: "3.1$", 17: "6.3$", 25: "9.3$", 44: "15.9$", 70: "23.8$" };
+// (04/12) Trọng gửi bảng giá MỚI: gói DP (khách VN + IML chung 1 bảng; NGL bảng đô) + gói DAY NGL. Đơn DAY gửi đúng số ngày của 4 gói DP
+//   tính tiền NHƯ gói DP đó (IML 7/13/24 ngày - 18 ngày giữ 200k; NGL 7/13/17/25 ngày). NGL 1-6 DAY = 0.37$/ngày, riêng 4 ngày 1.5$. Số ngày/mốc khác bảng -> để trống, Trọng tự chọn.
+const GIA_DP_VN = { 62: "70.000đ", 115: "120.000đ", 175: "180.000đ", 250: "250.000đ" };          // khách VN + IML
+const GIA_DP_NGL = { 62: "2.7$", 115: "4.7$", 175: "6.3$", 250: "9.5$" };
+const GIA_IML_DAY = { 4: "50.000đ", 7: "70.000đ", 9: "100.000đ", 13: "120.000đ", 14: "150.000đ", 18: "200.000đ", 24: "250.000đ",
+  28: "300.000đ", 34: "350.000đ" };                                                                 // (04/12) thêm 7/13 ngày theo gói DP; 18 ngày GIỮ 200k (chỉ 175DP = 180k)
+const GIA_NGL_DAY = { 4: "1.5$", 8: "3.1$", 17: "6.3$", 25: "9.5$", 44: "15.9$", 70: "23.8$", 7: "2.7$", 13: "4.7$" };   // (04/12) 25 ngày 9.3$ -> 9.5$; 4 ngày GIỮ 1.5$
+const usdNgay = (n) => `${Math.round(n * 37) / 100}$`;                                            // (04/12) NGL 1-6 DAY: 0.37$/ngày (riêng 4 ngày = 1.5$ theo bảng)
 // "IML12.190+102K.19/10(1948) M101" -> {vang: 190} ; "minhhoang.9NGAY.10/11(2301) M10" -> {ngay: 9} ; "NGL225.350-17K..." -> {vang: 350}
 export function goiOf(name) {
   const parts = String(name || "").trim().replace(/^(?:GL\.|KICK\.?)/i, "").split(".");
@@ -274,6 +280,8 @@ export function goiOf(name) {
   if (m) return { ngay: +m[1] };
   m = /^(\d+)\s*day$/i.exec(g);                       // (03/12) gói DAY đối tác: "NGL100.9DAY.3/12(1234) M0" -> {day: 9}
   if (m) return { day: +m[1] };
+  m = /^(\d+)\s*dp$/i.exec(g);                        // (04/12) gói CÀY DP: "NGL474.62DP.4/12(4681) M35" -> {dp: 62}
+  if (m) return { dp: +m[1] };
   m = /^(\d+)(?:\s*[+-]\s*\d+)?\s*k$/i.exec(g);
   return m ? { vang: +m[1] } : null;
 }
@@ -283,6 +291,8 @@ export function giaTuDong(name, src) {
   if (src !== "NGL" && src !== "IML" && src !== "Khách VN") return "";
   const g = goiOf(n);
   if (!g) return "";
+  if (g.dp) return (src === "NGL" ? GIA_DP_NGL : GIA_DP_VN)[g.dp] || "";                    // (04/12) khách VN + IML chung bảng DP
+  if (g.day && src === "NGL" && g.day >= 1 && g.day <= 6 && !GIA_NGL_DAY[g.day]) return usdNgay(g.day);
   if (g.day) return (src === "NGL" ? GIA_NGL_DAY : src === "IML" ? GIA_IML_DAY : {})[g.day] || "";   // (03/12) IML 34 ngày = 350k (Trọng chốt)
   if (g.ngay) return src === "NGL" ? "" : src === "IML" ? GIA_IML_DAY[g.ngay] || "" : GIA_VN_NGAY[g.ngay] || "";      // (03/12) IML không dùng nhầm bảng khách VN
   return (src === "NGL" ? GIA_NGL : src === "IML" ? GIA_IML : GIA_VN)[g.vang] || "";
