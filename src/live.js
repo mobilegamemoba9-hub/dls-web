@@ -41,12 +41,15 @@ function tabOf(x, code, nowMs) {
   const tr = num(x.tr), g = num(x.g), tg = num(x.tg), td = num(x.td), bd = x.bd || "";
   const b = bdMs(bd);
   const ngay = td > 0 && b != null ? (nowMs - b) / DAY : null;   // gói theo ngày: số ngày đã cày
+  // (04/12) gói ĐẾM TRẬN (DAY / VN 9NGAY): dy = [ngày, trận đã tính, trận cần, đã bắt đầu đếm]; gói DP: dp = [DP đã cày thêm, DP cần, trận, đã đọc DP gốc]
+  const dy = Array.isArray(x.dy) && x.dy.length >= 4 && num(x.dy[2]) > 0 ? { tran: Math.max(0, num(x.dy[1])), can: num(x.dy[2]), dem: !!num(x.dy[3]) } : null;
+  const dp = Array.isArray(x.dp) && x.dp.length >= 4 && num(x.dp[1]) > 0 ? { da: Math.max(0, num(x.dp[0])), can: num(x.dp[1]), doc: !!num(x.dp[3]) } : null;
   return {
     i: num(x.i), k, code, nghi,
     pkg: !!x.n,
     name: x.n || "",
     ten: x.ten || "",                    // tên giả lập (web_tomtat 05/11b đọc ldconsole)
-    g, tg, td, ngay,
+    g, tg, td, ngay, dy, dp,
     kc: num(x.k7), kt: num(x.k), tk: num(x.tk),
     mt: num(x.t7),                       // trận từ 7h
     today: num(x.g7),                    // vàng từ 7h
@@ -65,7 +68,8 @@ function tabOf(x, code, nowMs) {
 }
 
 // % tiến độ: gói theo vàng -> vàng/mục tiêu; gói theo NGÀY (mục tiêu vàng = 0) -> ngày đã cày / số ngày
-export const pctOf = (t) => (t.tg > 0 ? Math.min(100, (t.g / t.tg) * 100) : t.td > 0 && t.ngay != null ? Math.max(0, Math.min(100, (t.ngay / t.td) * 100)) : 0);
+export const pctOf = (t) => (t.dp ? Math.min(100, (t.dp.da / t.dp.can) * 100) : t.dy ? Math.min(100, (t.dy.tran / t.dy.can) * 100)
+  : t.tg > 0 ? Math.min(100, (t.g / t.tg) * 100) : t.td > 0 && t.ngay != null ? Math.max(0, Math.min(100, (t.ngay / t.td) * 100)) : 0);   // (04/12) + DP / đếm trận
 
 // raw = giá trị /web/may (object m<m> -> node) hoặc null
 export function buildLive(raw, nowMs = Date.now()) {

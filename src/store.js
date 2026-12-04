@@ -158,7 +158,7 @@ export function buildOrders(data, live) {
     o.kq = s.kq || null;
     if (hit) {
       const { t, m } = hit;
-      o.live = { k: t.k, g: t.g, tg: t.tg, td: t.td, ngay: t.ngay, health: t.health };
+      o.live = { k: t.k, g: t.g, tg: t.tg, td: t.td, ngay: t.ngay, dy: t.dy, dp: t.dp, health: t.health };   // (04/12) + dy/dp: gói đếm trận / DP
       o.g = t.g; o.tg = t.tg || o.tg; o.m = m.code; o.tab = t.i;
       o.autoSt = stFromTab(t);
     } else if (ended.has(normName(o.name)) && ktDay(ended.get(normName(o.name)).t) >= (o.day || "")) {

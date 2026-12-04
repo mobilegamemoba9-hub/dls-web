@@ -310,10 +310,16 @@ function Progress({ x, wide }) {
   const box = wide ? "" : "w-[148px]";
   if (!(x.tg > 0)) {                                            // chưa có số từ máy: đơn đã xong -> đầy; còn lại -> chưa có số
     const xong = x.st === "xong";
-    const ngay = x.live && x.live.td > 0 && x.live.ngay != null ? Math.min(100, (x.live.ngay / x.live.td) * 100) : null;
+    const L = x.live || {};
+    // (04/12) gói DP: DP đã cày thêm / DP cần; gói ĐẾM TRẬN (DAY, 9NGAY): trận đã tính / trận cần (chưa đếm = đang nâng sân)
+    const ngay = L.dp ? Math.min(100, (L.dp.da / L.dp.can) * 100) : L.dy ? (L.dy.dem ? Math.min(100, (L.dy.tran / L.dy.can) * 100) : 0)
+      : L.td > 0 && L.ngay != null ? Math.min(100, (L.ngay / L.td) * 100) : null;
+    const chu = L.dp ? (L.dp.doc ? `${fmt(L.dp.da)}/${fmt(L.dp.can)} DP` : `0/${fmt(L.dp.can)} DP · chưa đọc DP gốc`)
+      : L.dy ? (L.dy.dem ? `${fmt(L.dy.tran)}/${fmt(L.dy.can)} trận` : `0/${fmt(L.dy.can)} trận · đang nâng sân`)
+      : ngay != null ? `${Math.floor(L.ngay)}/${L.td} ngày` : null;
     return (
       <div className={box}>
-        <div className="tnum text-[12.5px] text-ink-3">{ngay != null ? `${Math.floor(x.live.ngay)}/${x.live.td} ngày` : xong ? "Đã xong" : x.from === "cu" ? "Chưa có số (đơn cũ)" : "Chưa thấy trên máy"}</div>
+        <div className="tnum text-[12.5px] text-ink-3">{chu != null ? chu : xong ? "Đã xong" : x.from === "cu" ? "Chưa có số (đơn cũ)" : x.live ? "Đang chạy, chưa có số" : "Chưa thấy trên máy"}</div>
         {(xong || ngay != null) && <div className="mt-1 flex items-center gap-2"><GoldBar pct={xong ? 100 : ngay} tone={xong ? "ok" : "gold"} className="h-1 flex-1" /><span className="tnum w-9 text-right text-[12px] font-semibold text-ok-ink">{xong ? "100%" : `${Math.round(ngay)}%`}</span></div>}
       </div>
     );
