@@ -213,8 +213,9 @@ const CardRow = memo(function CardRow({ x, prices, update, flash, rowRef }) {
       <div className="flex items-start gap-0.5"><span className="min-w-0 flex-1 text-[14.5px] leading-snug font-semibold break-all">{x.name}</span><CopyBtn text={x.name} className="-mt-1" />
         {!x.note && !moNote && <button type="button" onClick={() => setMoNote(true)} aria-label={`Thêm ghi chú đơn ${x.name}`} title="Thêm ghi chú" className="-mt-1 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-3 hover:bg-wash hover:text-ink"><StickyNote className="size-4" /></button>}
         <span className="-mt-0.5 -mr-1 inline-flex h-7 items-center"><DelBtn x={x} update={update} /></span></div>
-      <div className="mt-1 flex flex-wrap items-center gap-1.5"><Src s={x.src} /><Where x={x} /><span className="ml-auto flex items-center gap-1.5"><QuickXong x={x} update={update} /><StatusPick x={x} update={update} /></span></div>
-      <div className="mt-2"><Progress x={x} wide /></div>
+      <div className="mt-1 flex flex-wrap items-center gap-1.5"><Src s={x.src} /><Where x={x} /></div>
+      {/* (05/12) tình trạng cùng hàng với số vàng / số trận */}
+      <div className="mt-2"><Progress x={x} wide phai={<span className="flex items-center gap-1.5"><QuickXong x={x} update={update} /><StatusPick x={x} update={update} /></span>} /></div>
       {/* (05/12) gọn cho điện thoại: hạn · còn lại · giá chung 1 hàng (trước là ô xám 2 cột + hàng "Doanh thu" riêng) */}
       <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-[13px]">
         <span className="text-ink-3">Hạn</span><span className="tnum font-medium"><DueCell x={x} prices={prices} update={update} /></span>
@@ -307,7 +308,7 @@ function StatusPick({ x, update, className }) {
 }
 
 const barTone = (x) => (x.g >= x.tg ? "ok" : x.ls === "late" ? "err" : "gold");
-function Progress({ x, wide }) {
+function Progress({ x, wide, phai }) {   // phai: thứ đặt cuối hàng số (thẻ điện thoại: tình trạng)
   const box = wide ? "" : "w-[148px]";
   if (!(x.tg > 0)) {                                            // chưa có số từ máy: đơn đã xong -> đầy; còn lại -> chưa có số
     const xong = x.st === "xong";
@@ -320,7 +321,7 @@ function Progress({ x, wide }) {
       : ngay != null ? `${Math.floor(L.ngay)}/${L.td} ngày` : null;
     return (
       <div className={box}>
-        <div className="tnum text-[12.5px] text-ink-3">{chu != null ? chu : xong ? "Đã xong" : x.from === "cu" ? "Chưa có số (đơn cũ)" : x.live ? "Đang chạy, chưa có số" : "Chưa thấy trên máy"}</div>
+        <div className="flex items-center gap-2"><div className="min-w-0 flex-1 tnum text-[12.5px] text-ink-3">{chu != null ? chu : xong ? "Đã xong" : x.from === "cu" ? "Chưa có số (đơn cũ)" : x.live ? "Đang chạy, chưa có số" : "Chưa thấy trên máy"}</div>{phai}</div>
         {(xong || ngay != null) && <div className="mt-1 flex items-center gap-2"><GoldBar pct={xong ? 100 : ngay} tone={xong ? "ok" : "gold"} className="h-1 flex-1" /><span className="tnum w-9 text-right text-[12px] font-semibold text-ok-ink">{xong ? "100%" : `${Math.round(ngay)}%`}</span></div>}
       </div>
     );
@@ -329,6 +330,7 @@ function Progress({ x, wide }) {
   return (
     <div className={box}>
       <div className="flex items-center gap-1 whitespace-nowrap tnum text-[12.5px]">
+        {phai && <span className="order-last ml-auto pl-2">{phai}</span>}
         <span className="font-semibold text-ink">{fmt(x.g)}</span><span className="text-ink-3">/ {fmt(x.tg)}</span><Coin /><span className="sr-only">vàng</span>
         {!x.live && !x.ended && x.kq && <span className="ml-1 text-[11.5px] text-ink-3">(lần cuối thấy)</span>}
       </div>
