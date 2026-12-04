@@ -3,6 +3,7 @@ import { cva } from "class-variance-authority";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { Check, Copy } from "lucide-react";
+import dpImg from "./img/dp.webp";
 
 export const cn = (...a) => twMerge(clsx(a));
 
@@ -170,6 +171,10 @@ export function SampleTag({ className, live, small }) {
 }
 
 /* ---------- icon vàng + kim cương (vẽ theo phong cách icon 2D trong game) ---------- */
+// (04/12) icon đồng DP của Trọng (tách nền xanh lá) - thay chữ "DP"
+export function DpIcon({ className }) {
+  return <img src={dpImg} alt="DP" width="64" height="64" draggable="false" className={cn("inline-block size-[1.15em] shrink-0 object-contain align-[-0.2em]", className)} />;
+}
 export function Coin({ className }) {
   const dots = Array.from({ length: 8 }, (_, i) => { const t = (i * Math.PI) / 4 - Math.PI / 2; return [12 + 8.9 * Math.cos(t), 12 + 8.9 * Math.sin(t)]; });
   const pent = (r, rot = -90) => Array.from({ length: 5 }, (_, i) => { const t = ((rot + i * 72) * Math.PI) / 180; return `${(12 + r * Math.cos(t)).toFixed(2)},${(12 + r * Math.sin(t)).toFixed(2)}`; }).join(" ");

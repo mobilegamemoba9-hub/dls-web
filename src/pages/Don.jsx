@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback, memo } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { Plus, Search, ArrowDownToLine, X, ChevronDown, Upload, FileUp, Check, CheckCheck, Trash2, RotateCcw, Link2, ExternalLink } from "lucide-react";
-import { Badge, CopyBtn, Button, Segmented, GoldBar, Coin, cn } from "../ui.jsx";
+import { Badge, CopyBtn, Button, Segmented, GoldBar, Coin, DpIcon, cn } from "../ui.jsx";
 import { isUsd, fmt, curOf, tinhHan } from "../data.js";
 import { ymd, KT_TEXT, KT_NGAN } from "../store.js";
 import { docSheet, keHoachNhap } from "../nhap.js";
@@ -314,7 +314,7 @@ function Progress({ x, wide }) {
     // (04/12) gói DP: DP đã cày thêm / DP cần; gói ĐẾM TRẬN (DAY, 9NGAY): trận đã tính / trận cần (chưa đếm = đang nâng sân)
     const ngay = L.dp ? Math.min(100, (L.dp.da / L.dp.can) * 100) : L.dy ? (L.dy.dem ? Math.min(100, (L.dy.tran / L.dy.can) * 100) : 0)
       : L.td > 0 && L.ngay != null ? Math.min(100, (L.ngay / L.td) * 100) : null;
-    const chu = L.dp ? (L.dp.doc ? `${fmt(L.dp.da)}/${fmt(L.dp.can)} DP` : `0/${fmt(L.dp.can)} DP · chưa đọc DP gốc`)
+    const chu = L.dp ? <span className="inline-flex items-center gap-1">{L.dp.doc ? fmt(L.dp.da) : 0}/{fmt(L.dp.can)}<DpIcon /><span className="sr-only">DP</span>{!L.dp.doc && " · chưa đọc DP gốc"}</span>
       : L.dy ? (L.dy.dem ? `${fmt(L.dy.tran)}/${fmt(L.dy.can)} trận` : `0/${fmt(L.dy.can)} trận · đang nâng sân`)
       : ngay != null ? `${Math.floor(L.ngay)}/${L.td} ngày` : null;
     return (
