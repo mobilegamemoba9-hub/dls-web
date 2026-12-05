@@ -4,7 +4,7 @@ import { LayoutGrid, Server, ListChecks, BarChart3, BellRing, RefreshCw, Palette
 import * as Popover from "@radix-ui/react-popover";
 import "./index.css";
 import { cn, SampleTag, ShellPicker, SHELLS, Button } from "./ui.jsx";
-import { alerts as alertsData, initialPrices } from "./data.js";
+import { alerts as alertsData, initialPrices, themGiaMoi } from "./data.js";
 import TongQuan from "./pages/TongQuan.jsx";
 import May from "./pages/May.jsx";
 import Don from "./pages/Don.jsx";
@@ -73,7 +73,7 @@ function App({ user }) {
   const data = web.data;
   const live = useMemo(() => (data ? buildLive(data.may) : null), [data]);
   const orders = useMemo(() => (data ? buildOrders(data, live) : []), [data, live]);
-  const prices = useMemo(() => (data && giaOf(data.web.gia)) || initialPrices, [data]);
+  const prices = useMemo(() => themGiaMoi((data && giaOf(data.web.gia)) || initialPrices), [data]);   // (05/12) + giá bảng 04/12 còn thiếu
   const rate = (data && data.web.cfg && +data.web.cfg.rate) || 25800;
   // (09/11) màu đối tác đổi được (/web/cfg/mau) -> biến màu --color-s-ngl / -iml / -vn (biểu đồ + nhãn nguồn)
   const mauKey = JSON.stringify((data && data.web.cfg && data.web.cfg.mau) || {});

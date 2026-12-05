@@ -81,10 +81,39 @@ export function parseNgay(s) {
   if (!m[3] && t - homNay() > 60 * DAY) t = new Date(y - 1, +m[2] - 1, +m[1]).getTime();
   return t;
 }
+// (05/12) gói DAY / DP: số ngày lấy theo TÊN gói (bảng giá 04/12), không theo giá
+//   "NGL480.6DAY.5/12(8239) M35" -> 6 ; "tunganh.115DP.5/12(4693) M19" -> 13 (DP: VN+IML 62/115/175/250 = 7/13/18/24 ngày, NGL = 7/13/17/25)
+const NGAY_DP_VN = { 62: 7, 115: 13, 175: 18, 250: 24 }, NGAY_DP_NGL = { 62: 7, 115: 13, 175: 17, 250: 25 };
+export function ngayTheoGoi(name, src) {
+  const g = String(name || "").trim().replace(/^(?:GL\.|KICK\.?)/i, "").split(".")[1] || "";
+  let m = /^(\d+)\s*day$/i.exec(g);
+  if (m) return +m[1] || null;
+  m = /^(\d+)\s*dp$/i.exec(g);
+  if (m) return (src === "NGL" ? NGAY_DP_NGL : NGAY_DP_VN)[+m[1]] ?? null;
+  return null;
+}
+// (05/12) giá thêm từ bảng giá 04/12 mà danh sách giá (Doanh thu -> Sửa danh sách giá) chưa có: tự thêm vào danh sách để có MÀU + số ngày.
+//   Màu = màu của giá CÙNG LOẠI TIỀN nhỏ hơn gần nhất trong danh sách hiện tại (đổi màu trong danh sách thì giá mới đổi theo).
+const GIA_THEM = { "70.000đ": 7, "120.000đ": 13, "180.000đ": 18, "0.37$": 1, "0.74$": 2, "1.11$": 3, "1.48$": 4, "1.85$": 5, "2.22$": 6 };
+const soGia = (v) => (/\$$/.test(v) ? parseFloat(v.replace(",", ".")) : parseInt(v.replace(/\D/g, ""), 10)) || 0;
+export function themGiaMoi(list) {
+  const out = [...list];
+  for (const [v, d] of Object.entries(GIA_THEM)) {
+    if (out.some((p) => p.v === v)) continue;
+    const usd = /\$$/.test(v), n = soGia(v);
+    let k = -1;
+    out.forEach((p, i) => { if (/\$$/.test(p.v) === usd && soGia(p.v) <= n && (k < 0 || soGia(p.v) >= soGia(out[k].v))) k = i; });
+    const mau = k >= 0 ? out[k] : out.find((p) => /\$$/.test(p.v) === usd) || { bg: "#E9ECF0", fg: "#3F4A5A" };
+    const moi = { id: "them:" + v, v, bg: mau.bg, fg: mau.fg, d, them: true };
+    if (k >= 0) out.splice(k + 1, 0, moi); else out.push(moi);
+  }
+  return out;
+}
 // -> { due: "dd/mm" | "—", left: chữ, ls: ok|late|done|ban|none, dueT }
 export function tinhHan(o, prices, today = homNay()) {
   const p = prices.find((x) => x.v === o.rev);
-  const days = p ? p.d : null;
+  const dg = ngayTheoGoi(o.name, o.src);
+  const days = dg != null ? dg : p ? p.d : null;
   const t0 = parseNgay(o.start);
   const dueT = o.rev && t0 != null && Number.isFinite(days) && days != null ? t0 + days * DAY : null;
   const due = dueT == null ? "—" : ddmm(dueT);

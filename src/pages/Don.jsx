@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useMemo, useCallback, memo } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { Plus, Search, ArrowDownToLine, X, ChevronDown, Upload, FileUp, Check, CheckCheck, Trash2, RotateCcw, Link2, ExternalLink, StickyNote } from "lucide-react";
 import { Badge, CopyBtn, Button, Segmented, GoldBar, Coin, DpIcon, DateBtn, cn } from "../ui.jsx";
-import { isUsd, fmt, curOf, tinhHan } from "../data.js";
+import { isUsd, fmt, curOf, tinhHan, ngayTheoGoi } from "../data.js";
 import { ymd, KT_TEXT, KT_NGAN } from "../store.js";
 import { docSheet, keHoachNhap } from "../nhap.js";
 import { readWeb } from "../firebase.js";
@@ -249,7 +249,7 @@ function DelBtn({ x, update }) {
 /* đến hạn: giá có số ngày -> theo công thức Sheet; giá KHÔNG có số ngày (0đ: khách gửi lại / tặng...) hoặc đã chọn tay -> chọn ngày */
 function DueCell({ x, prices, update }) {
   const p = x.rev ? prices.find((q) => q.v === x.rev) : null;
-  const tay = !!x.han || (x.rev && (!p || p.d == null));
+  const tay = !!x.han || (x.rev && ngayTheoGoi(x.name, x.src) == null && (!p || p.d == null));   // (05/12) gói DAY/DP: hạn theo tên gói
   if (!tay) return CHUA_FULL.test(x.name) || x.san ? <span className="inline-flex flex-wrap items-center gap-1.5">{x.due}<SanDays x={x} update={update} /></span> : x.due;
   return (
     <span className="inline-flex items-center gap-1">
