@@ -502,23 +502,25 @@ const ngayNgan = (s) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(s)); r
 function MucWl({ x, t, f }) {
   const a = Object.entries(x.wl || {}).filter(([, v]) => Array.isArray(v)).sort((p, q) => (p[0] < q[0] ? 1 : -1));
   if (!a.length) return <p className="py-2 text-ink-3">{t.wlEmpty}</p>;
-  const tong = a.reduce((s, [, v]) => [s[0] + (+v[0] || 0), s[1] + (+v[1] || 0), s[2] + (+v[2] || 0)], [0, 0, 0]);
+  // (07/12) v = [thắng, hòa, thua(, không rõ)]: "không rõ" = trận đá xong nhưng máy không đọc được màn kết quả -> vào số trận, không vào tỉ lệ thắng
+  const tong = a.reduce((s, [, v]) => [s[0] + (+v[0] || 0), s[1] + (+v[1] || 0), s[2] + (+v[2] || 0), s[3] + (+v[3] || 0)], [0, 0, 0, 0]);
+  const coK = tong[3] > 0;
   const pt = (v) => { const n = (+v[0] || 0) + (+v[1] || 0) + (+v[2] || 0); return n ? f.pc((100 * (+v[0] || 0)) / n) : "—"; };
   const dong = (ten, v, dam) => (
     <tr key={ten} className={cn("border-t border-line-2", dam && "font-semibold text-ink")}>
-      <td className="py-1 pr-2">{ten}</td><td className="px-1 text-right">{f.n((+v[0] || 0) + (+v[1] || 0) + (+v[2] || 0))}</td>
+      <td className="py-1 pr-2">{ten}</td><td className="px-1 text-right">{f.n((+v[0] || 0) + (+v[1] || 0) + (+v[2] || 0) + (+v[3] || 0))}</td>
       <td className="px-1 text-right text-ok-ink">{f.n(v[0])}</td><td className="px-1 text-right">{f.n(v[1])}</td>
-      <td className="px-1 text-right text-err-ink">{f.n(v[2])}</td><td className="pl-1 text-right font-semibold">{pt(v)}</td>
+      <td className="px-1 text-right text-err-ink">{f.n(v[2])}</td>{coK && <td className="px-1 text-right text-ink-3">{f.n(+v[3] || 0)}</td>}<td className="pl-1 text-right font-semibold">{pt(v)}</td>
     </tr>
   );
   return (
     <div>
       <table className="tnum w-full text-[12.5px] text-ink-2">
         <thead><tr className="text-left text-[11.5px] text-ink-3"><th className="pb-1 font-medium">{t.cDate}</th><th className="px-1 text-right font-medium">{t.cM}</th>
-          <th className="px-1 text-right font-medium">{t.cW}</th><th className="px-1 text-right font-medium">{t.cD}</th><th className="px-1 text-right font-medium">{t.cL}</th><th className="pl-1 text-right font-medium">{t.cP}</th></tr></thead>
+          <th className="px-1 text-right font-medium">{t.cW}</th><th className="px-1 text-right font-medium">{t.cD}</th><th className="px-1 text-right font-medium">{t.cL}</th>{coK && <th className="px-1 text-right font-medium">{t.cK}</th>}<th className="pl-1 text-right font-medium">{t.cP}</th></tr></thead>
         <tbody>{dong(t.total, tong, true)}{a.map(([d, v]) => dong(ngayNgan(d), v, false))}</tbody>
       </table>
-      <p className="mt-1.5 text-[11.5px] text-ink-3">{t.wlNote}</p>
+      <p className="mt-1.5 text-[11.5px] text-ink-3">{coK ? t.wlNoteK : t.wlNote}</p>
     </div>
   );
 }
