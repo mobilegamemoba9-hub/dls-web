@@ -278,7 +278,7 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
   const coNgay = !x.tg && +x.td > 0 && x.s !== "noi";
   const coDy = coDay(x);
   const coSo = coVang || coNgay || coDy || (x.tk > 0 && x.s !== "noi");
-  const coTab = !!(x.wl || x.dn || coDy);                 // (03/12) có mục Tỉ lệ thắng thua / Khách đăng nhập
+  const coTab = !!(x.wl || coDy);                         // (03/12) có mục Tỉ lệ thắng thua  (09/12 bỏ mục Khách đăng nhập)
   const [muc, setMuc] = useState("prog");
   const pct = Math.max(0, Math.min(100, +x.pc || 0));
   const barTone = x.s === "xong" ? "ok" : x.s === "dung" ? "err" : coNgay || coDy ? "run" : "gold";
@@ -320,14 +320,13 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
         <div className="border-t border-line-2 px-3.5 pb-3 pt-2.5 text-[13px]">
           {coTab && (
             <div role="tablist" className="mb-2.5 flex gap-1 overflow-x-auto rounded-lg bg-wash p-0.5">
-              {[["prog", t.tabProg], ["wl", t.tabWl], ["dn", t.tabDn]].map(([m, ten]) => (
+              {[["prog", t.tabProg], ["wl", t.tabWl]].map(([m, ten]) => (
                 <button key={m} type="button" role="tab" aria-selected={muc === m} onClick={() => setMuc(m)}
                   className={cn("h-7 shrink-0 cursor-pointer rounded-md px-2.5 text-[12.5px] font-semibold transition-colors", muc === m ? "bg-white text-ink shadow-[var(--shadow-card)]" : "text-ink-3 hover:text-ink")}>{ten}</button>
               ))}
             </div>
           )}
           {coTab && muc === "wl" ? <MucWl x={x} t={t} f={f} />
-          : coTab && muc === "dn" ? <MucDn x={x} t={t} f={f} />
           : <>
           {coDy && (
             <div className="tnum text-ink-2">
