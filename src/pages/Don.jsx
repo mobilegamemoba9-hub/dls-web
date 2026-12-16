@@ -52,8 +52,37 @@ function useWide() {
   return w;
 }
 
-export default function Don({ orders: raw, prices, onSave, ready, reporting }) {
-  const orders = useMemo(() => raw.map((o) => {
+// (16/12) giữ nguyên đối tượng cũ khi nội dung không đổi -> 2 phút làm mới / sửa 1 đơn chỉ vẽ lại đúng dòng đổi (lướt mượt hơn)
+function useStable(make, deps) {
+  const prev = useRef({ m: new Map() });
+  return useMemo(() => {
+    const out = make();
+    if (!Array.isArray(out)) return out;
+    const m = new Map();
+    const res = out.map((o) => {
+      const k = o.id ?? o.v;
+      const j = JSON.stringify(o);
+      const old = prev.current.m.get(k);
+      const v = old && old.j === j ? old.o : o;
+      m.set(k, { j, o: v });
+      return v;
+    });
+    prev.current.m = m;
+    return res;
+  }, deps);   // eslint-disable-line react-hooks/exhaustive-deps
+}
+function useSameJson(v) {
+  const r = useRef({ j: "", v });
+  const j = JSON.stringify(v);
+  if (j !== r.current.j) r.current = { j, v };
+  return r.current.v;
+}
+const BUOC = 40;   // (16/12) vẽ dần 40 đơn mỗi lần, lướt gần cuối tự vẽ thêm
+const tMoi = (x) => (x.t || 0) || (x.i != null ? -1e12 + x.i : -2e12);   // đơn tự động/tay có giờ tạo; đơn Sheet theo thứ tự dòng
+
+export default function Don({ orders: raw, prices: rawPrices, onSave, ready, reporting }) {
+  const prices = useSameJson(rawPrices);
+  const orders = useStable(() => raw.map((o) => {
     const h = hanTay(o, congSan(o, tinhHan(o, prices)));
     if (o.st === "dung") return { ...o, ...h, left: "Đã dừng", ls: "none" };
     if (o.st === "noi" || o.st === "kiem") return { ...o, ...h, left: STATUS[o.st].l, ls: o.st === "kiem" ? "late" : "none" };
@@ -63,7 +92,7 @@ export default function Don({ orders: raw, prices, onSave, ready, reporting }) {
   const [src, setSrc] = useState("all");
   const [open, setOpen] = useState({});                         // ngày -> true/false do bạn bấm (mặc định: ngày xong hết thì thu gọn)
   const [q, setQ] = useState("");
-  const [srt, setSrt] = useState("asc");
+  const [srt, setSrt] = useState("desc");                       // (16/12) mặc định MỚI TRƯỚC
   const [flash, setFlash] = useState(null);
   const endRef = useRef();
 
@@ -80,13 +109,34 @@ export default function Don({ orders: raw, prices, onSave, ready, reporting }) {
   const tt = { all: () => true, ngoai: (x) => x.ngoaiSheet, cay: (x) => x.st === "cay", late: (x) => x.ls === "late", miss: canGia, xong: (x) => x.st === "xong", ban: (x) => x.st === "ban", kiem: (x) => x.st === "kiem" || x.st === "noi" };
   const match = { ...Object.fromEntries(Object.entries(tt).map(([k, f]) => [k, (x) => !x.xoa && f(x)])), xoa: (x) => x.xoa };
   const ql = q.trim().toLowerCase();
-  const list = orders.filter((x) => (src === "all" || x.src === src) && (!ql || x.name.toLowerCase().includes(ql)) && match[tab](x));
-  const dueK = (x) => (x.dueT == null ? Infinity : x.dueT);
-  const days = [...new Set(list.map((x) => x.day))].sort((a, b) => (srt === "desc" ? (a < b ? 1 : -1) : a < b ? -1 : 1));
-  const groups = days.map((d) => { let os = list.filter((x) => x.day === d); if (srt === "due") os = [...os].sort((a, b) => dueK(a) - dueK(b)); return { d, os }; });
+  const list = useMemo(() => orders.filter((x) => (src === "all" || x.src === src) && (!ql || x.name.toLowerCase().includes(ql)) && match[tab](x)), [orders, src, ql, tab]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const { days, groups } = useMemo(() => {
+    const dueK = (x) => (x.dueT == null ? Infinity : x.dueT);
+    const by = new Map();
+    for (const x of list) { if (!by.has(x.day)) by.set(x.day, []); by.get(x.day).push(x); }
+    const days = [...by.keys()].sort((a, b) => (srt === "desc" ? (a < b ? 1 : -1) : a < b ? -1 : 1));
+    const groups = days.map((d) => {
+      let os = by.get(d);
+      if (srt === "due") os = [...os].sort((a, b) => dueK(a) - dueK(b));
+      else if (srt === "desc") os = os.map((x, i) => [x, i]).sort((a, b) => tMoi(b[0]) - tMoi(a[0]) || b[1] - a[1]).map((a) => a[0]);   // (16/12) trong ngày: đơn mới nhất lên đầu
+      return { d, os };
+    });
+    return { days, groups };
+  }, [list, srt]);
   const moc = ymd(Date.now() - 10 * 86400000);                // mặc định chỉ mở 10 ngày gần nhất (ngày cũ hơn bấm để mở) -> lướt nhẹ
   const isOpen = (d, os) => (d in open ? open[d] : !!ql || (tab !== "all" ? true : d >= moc && !os.every((x) => XONG.includes(x.st))));
   const toggle = (d, os) => setOpen((c) => ({ ...c, [d]: !isOpen(d, os) }));
+  // (16/12) vẽ dần: chỉ vẽ BUOC đơn đầu (theo thứ tự đang hiện), lướt tới gần cuối thì vẽ thêm -> mở trang / đổi bộ lọc không bị khựng
+  const [nVe, setNVe] = useState(BUOC);
+  useEffect(() => { setNVe(BUOC); }, [tab, src, ql, srt]);
+  const veRef = useRef();
+  const ve = []; { let con = nVe; for (const g of groups) { const o = isOpen(g.d, g.os); const k = o ? Math.max(0, Math.min(g.os.length, con)) : 0; ve.push({ ...g, open: o, hien: o ? g.os.slice(0, k) : [] }); if (o) con -= k; } }
+  const conLai = ve.reduce((t, g) => t + (g.open ? g.os.length - g.hien.length : 0), 0);
+  useEffect(() => {
+    const el = veRef.current; if (!el || !conLai) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setNVe((n) => n + BUOC); }, { rootMargin: "1200px 0px" });
+    io.observe(el); return () => io.disconnect();
+  }, [conLai, nVe]);
 
   const update = (id, patch) => onSave(Object.fromEntries(Object.entries(patch).map(([k, v]) => [`sua/${id}/${k}`, v === "" ? null : v])));
   const saveRef = useRef(update); saveRef.current = update;
@@ -97,7 +147,7 @@ export default function Don({ orders: raw, prices, onSave, ready, reporting }) {
   const bulkXong = (os) => onSave(Object.fromEntries(os.map((x) => [`sua/${x.id}/st`, "xong"]))).catch(() => {});
   const add = async (o) => {
     await onSave({ [`don_tay/${o.id}`]: o.v });
-    setTab("all"); setSrc("all"); setOpen((c) => ({ ...c, [o.v.day]: true })); setQ(""); setSrt("asc"); setFlash(o.id);
+    setTab("all"); setSrc("all"); setOpen((c) => ({ ...c, [o.v.day]: true })); setQ(""); setNVe(1e9); setFlash(o.id);
     setTimeout(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
   };
   const coCu = orders.some((x) => x.from === "cu");
@@ -154,10 +204,10 @@ export default function Don({ orders: raw, prices, onSave, ready, reporting }) {
                 {["Đơn · nguồn · máy", "Tiến độ", "Đến hạn", "Còn lại", "Ghi chú", "Doanh thu", "Tình trạng"].map((h) => <th key={h} className="px-2.5 py-2.5 font-medium whitespace-nowrap first:pl-5 last:pr-5">{h}</th>)}
               </tr>
             </thead>
-            {groups.map(({ d, os }) => (
+            {ve.map(({ d, os, open: mo, hien }) => (
               <tbody key={d} className="divide-y divide-line-2 border-t border-line">
-                <tr className="border-y border-[var(--day-line)] bg-[var(--day-bg)]"><td colSpan={7} className="px-5 py-2"><GroupHead d={d} os={os} open={isOpen(d, os)} onToggle={() => toggle(d, os)} bulk={bulkOf(os)} onBulk={bulkXong} /></td></tr>
-                {isOpen(d, os) && os.map((x) => <Row key={x.id} x={x} prices={prices} update={upd} flash={x.id === flash} rowRef={x.id === flash ? endRef : undefined} />)}
+                <tr className="border-y border-[var(--day-line)] bg-[var(--day-bg)]"><td colSpan={7} className="px-5 py-2"><GroupHead d={d} os={os} open={mo} onToggle={() => toggle(d, os)} bulk={bulkOf(os)} onBulk={bulkXong} /></td></tr>
+                {hien.map((x) => <Row key={x.id} x={x} prices={prices} update={upd} flash={x.id === flash} rowRef={x.id === flash ? endRef : undefined} />)}
               </tbody>
             ))}
           </table>
@@ -167,12 +217,12 @@ export default function Don({ orders: raw, prices, onSave, ready, reporting }) {
 
       {groups.length > 0 && !wide && (
       <div className="space-y-4">
-        {groups.map(({ d, os }) => (
+        {ve.map(({ d, os, open: mo, hien }) => (
           <section key={d} aria-label={`Ngày thuê ${ddmm(d)}`}>
-            <div className="sticky top-[calc(env(safe-area-inset-top,0px)+3.5rem)] z-10 rounded-2xl border border-[var(--day-line)] bg-[var(--day-bg)] px-4 py-2.5 lg:top-2"><GroupHead d={d} os={os} open={isOpen(d, os)} onToggle={() => toggle(d, os)} bulk={bulkOf(os)} onBulk={bulkXong} /></div>
-            {isOpen(d, os) && (
+            <div className="sticky top-[calc(env(safe-area-inset-top,0px)+3.5rem)] z-10 rounded-2xl border border-[var(--day-line)] bg-[var(--day-bg)] px-4 py-2.5 lg:top-2"><GroupHead d={d} os={os} open={mo} onToggle={() => toggle(d, os)} bulk={bulkOf(os)} onBulk={bulkXong} /></div>
+            {hien.length > 0 && (
             <ul className="mt-3 grid gap-3 lg:grid-cols-2">
-              {os.map((x) => <CardRow key={x.id} x={x} prices={prices} update={upd} flash={x.id === flash} rowRef={x.id === flash ? endRef : undefined} />)}
+              {hien.map((x) => <CardRow key={x.id} x={x} prices={prices} update={upd} flash={x.id === flash} rowRef={x.id === flash ? endRef : undefined} />)}
             </ul>
             )}
           </section>
@@ -180,11 +230,12 @@ export default function Don({ orders: raw, prices, onSave, ready, reporting }) {
       </div>
       )}
 
+      {conLai > 0 && <div ref={veRef} className="flex justify-center"><Button size="sm" variant="ghost" onClick={() => setNVe((n) => n + BUOC * 3)}>Đang hiện thêm… còn {fmt(conLai)} đơn</Button></div>}
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-3">
         {ready && !orders.length && <p className="w-full rounded-2xl border border-dashed border-line bg-white/60 px-4 py-8 text-center text-[14px] text-ink-3">Chưa có đơn nào. Đơn tự động hiện sau khi máy nhà cài gói WEB TỔNG ĐÀI; đơn cũ: bấm “Nhập đơn cũ từ Sheet”.</p>}
         {orders.length > 0 && <span className="tnum">Đang hiện {fmt(list.length)} đơn trong {groups.length} ngày. Ngày cũ hơn 10 ngày và ngày đã xong hết đơn tự thu gọn, bấm tiêu đề ngày để mở.</span>}
         {orders.length > 0 && !list.length && <Empty />}
-        {list.length > 0 && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => { if (days.length) setOpen((c) => ({ ...c, [days.at(-1)]: true })); setTimeout(() => { const rows = document.querySelectorAll(innerWidth >= 1400 ? "tbody tr" : "main section li"); rows[rows.length - 1]?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60); }}><ArrowDownToLine />Xuống đơn mới nhất</Button>}
+        {list.length > 0 && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => { if (srt === "desc") { scrollTo({ top: 0, behavior: "smooth" }); return; } if (days.length) setOpen((c) => ({ ...c, [days.at(-1)]: true })); setNVe(1e9); setTimeout(() => { const rows = document.querySelectorAll(innerWidth >= 1400 ? "tbody tr" : "main section li"); rows[rows.length - 1]?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60); }}><ArrowDownToLine className={srt === "desc" ? "rotate-180" : undefined} />{srt === "desc" ? "Lên đơn mới nhất" : "Xuống đơn mới nhất"}</Button>}
       </div>
     </div>
   );

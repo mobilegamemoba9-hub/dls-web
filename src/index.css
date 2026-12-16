@@ -161,6 +161,9 @@ p { text-wrap: pretty; }
   backdrop-filter: saturate(170%) blur(18px);
 }
 
+/* (16/12) thanh trên/dưới điện thoại: nền gần đặc, KHÔNG làm mờ nền -> lướt danh sách dài không bị giật */
+.glass-bar { background: oklch(1 0 0 / 0.96); }
+
 /* hào quang trạng thái (signature) */
 .aura { position: relative; isolation: isolate; }
 .aura::before {

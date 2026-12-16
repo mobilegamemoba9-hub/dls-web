@@ -168,7 +168,7 @@ function App({ user }) {
 
       <div className="min-w-0">
         {/* ---- thanh trên (điện thoại) ---- */}
-        <header style={{ backgroundImage: "linear-gradient(90deg, color-mix(in oklch, var(--sh-soft) 70%, transparent), transparent)" }} className="glass sticky top-[env(safe-area-inset-top,0px)] z-30 flex items-center gap-2 border-b border-white/60 py-2.5 pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] lg:hidden">
+        <header style={{ backgroundImage: "linear-gradient(90deg, color-mix(in oklch, var(--sh-soft) 70%, transparent), transparent)" }} className="glass-bar sticky top-[env(safe-area-inset-top,0px)] z-30 flex items-center gap-2 border-b border-white/60 py-2.5 pr-[max(16px,env(safe-area-inset-right,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] lg:hidden">
           <a href="#tong-quan" className="text-[14px] leading-tight font-extrabold tracking-[-0.01em] text-[var(--sh-text)]">QUẢN LÍ <span className="text-[var(--sh-solid)]">HỆ THỐNG</span></a>
           <SampleTag live={!!live} className="ml-auto" />
           <Popover.Root>
@@ -197,7 +197,7 @@ function App({ user }) {
       </div>
 
       {/* ---- 5 nút dưới (điện thoại) ---- */}
-      <nav aria-label="Trang" className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/70 pr-[max(8px,env(safe-area-inset-right,0px))] pl-[max(8px,env(safe-area-inset-left,0px))] pt-1.5 pb-[max(env(safe-area-inset-bottom),0.4rem)] shadow-[0_-8px_24px_-12px_oklch(0.3_0.04_168/0.18)] lg:hidden">
+      <nav aria-label="Trang" className="glass-bar fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-white/70 pr-[max(8px,env(safe-area-inset-right,0px))] pl-[max(8px,env(safe-area-inset-left,0px))] pt-1.5 pb-[max(env(safe-area-inset-bottom),0.4rem)] shadow-[0_-8px_24px_-12px_oklch(0.3_0.04_168/0.18)] lg:hidden">
         {NAV.filter((n) => MOBILE.includes(n.k)).map(({ k, l, I }) => {
           const on = v === k;
           return (
