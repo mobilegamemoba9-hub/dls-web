@@ -229,7 +229,7 @@ export function mayCanGhi(orders) {
 
 // Thứ tự trong 1 ngày giống Google Sheet: Khách VN -> NGL (theo số) -> IML (theo số) -> đơn tay / đơn lạ (GL.NGL, GL.IML, còn lại)
 const SO = /^(?:GL\.|KICK\.?)?(NGL|IML)(\d+)/i;
-function hang(o) {
+export function hang(o) {
   const n = String(o.name || "").trim();
   const m = SO.exec(n), tay = o.src === "Tay" || /^(GL|KICK|GIFT)\b/i.test(n);
   if (tay) return [3, m ? (m[1].toUpperCase() === "NGL" ? 0 : 1) : 2, m ? +m[2] : 0];

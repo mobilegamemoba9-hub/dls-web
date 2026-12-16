@@ -3,7 +3,7 @@ import * as Popover from "@radix-ui/react-popover";
 import { Plus, Search, ArrowDownToLine, X, ChevronDown, Upload, FileUp, Check, CheckCheck, Trash2, RotateCcw, Link2, ExternalLink, StickyNote } from "lucide-react";
 import { Badge, CopyBtn, Button, Segmented, GoldBar, Coin, DpIcon, DateBtn, cn } from "../ui.jsx";
 import { isUsd, fmt, curOf, tinhHan, ngayTheoGoi } from "../data.js";
-import { ymd, KT_TEXT, KT_NGAN } from "../store.js";
+import { ymd, KT_TEXT, KT_NGAN, hang } from "../store.js";
 import { docSheet, keHoachNhap } from "../nhap.js";
 import { readWeb } from "../firebase.js";
 
@@ -118,7 +118,7 @@ export default function Don({ orders: raw, prices: rawPrices, onSave, ready, rep
     const groups = days.map((d) => {
       let os = by.get(d);
       if (srt === "due") os = [...os].sort((a, b) => dueK(a) - dueK(b));
-      else if (srt === "desc") os = os.map((x, i) => [x, i]).sort((a, b) => tMoi(b[0]) - tMoi(a[0]) || b[1] - a[1]).map((a) => a[0]);   // (16/12) trong ngày: đơn mới nhất lên đầu
+      else if (srt === "desc") os = os.map((x, i) => [x, i, hang(x)[0]]).sort((a, b) => a[2] - b[2] || tMoi(b[0]) - tMoi(a[0]) || b[1] - a[1]).map((a) => a[0]);   // (16/12) trong ngày: giữ cụm Khách VN -> NGL -> IML -> đơn tay, trong cụm đơn mới nhất lên đầu
       return { d, os };
     });
     return { days, groups };
