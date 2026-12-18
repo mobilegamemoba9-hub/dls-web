@@ -78,8 +78,6 @@ function useSameJson(v) {
   return r.current.v;
 }
 const BUOC = 40;   // (16/12) vẽ dần 40 đơn mỗi lần, lướt gần cuối tự vẽ thêm
-// (18/12) "Mới trước" trong 1 ngày: cụm giữ nguyên thứ tự (VN, NGL, IML, đơn tay), trong cụm đảo ngược đúng thứ tự "Cũ trước" (theo SỐ đơn, không theo giờ tạo)
-const cmpMoi = (a, b) => { const x = hang(a), y = hang(b); return x[0] - y[0] || x[1] - y[1] || -cmpTrongNgay(a, b); };
 
 export default function Don({ orders: raw, prices: rawPrices, onSave, ready, reporting }) {
   const prices = useSameJson(rawPrices);
@@ -119,7 +117,7 @@ export default function Don({ orders: raw, prices: rawPrices, onSave, ready, rep
     const groups = days.map((d) => {
       let os = by.get(d);
       if (srt === "due") os = [...os].sort((a, b) => dueK(a) - dueK(b));
-      else if (srt === "desc") os = [...os].sort(cmpMoi);   // (18/12) trong ngày: giữ cụm Khách VN -> NGL -> IML -> đơn tay, trong cụm số đơn LỚN nhất lên đầu (đúng ngược "Cũ trước")
+      else os = [...os].sort(cmpTrongNgay);   // (18/12b) "Mới trước" chỉ đảo thứ tự NGÀY; trong ngày luôn Khách VN -> NGL -> IML -> đơn tay, trong cụm số đơn NHỎ trước LỚN (Trọng chốt)
       return { d, os };
     });
     return { days, groups };
