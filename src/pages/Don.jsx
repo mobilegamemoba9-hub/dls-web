@@ -3,7 +3,7 @@ import * as Popover from "@radix-ui/react-popover";
 import { Plus, Search, ArrowDownToLine, X, ChevronDown, Upload, FileUp, Check, CheckCheck, Trash2, RotateCcw, Link2, ExternalLink, StickyNote } from "lucide-react";
 import { Badge, CopyBtn, Button, Segmented, GoldBar, Coin, DpIcon, DateBtn, cn } from "../ui.jsx";
 import { isUsd, fmt, curOf, tinhHan, ngayTheoGoi } from "../data.js";
-import { ymd, KT_TEXT, KT_NGAN, hang } from "../store.js";
+import { ymd, KT_TEXT, KT_NGAN, hang, cmpTrongNgay } from "../store.js";
 import { docSheet, keHoachNhap } from "../nhap.js";
 import { readWeb } from "../firebase.js";
 
@@ -78,7 +78,8 @@ function useSameJson(v) {
   return r.current.v;
 }
 const BUOC = 40;   // (16/12) vẽ dần 40 đơn mỗi lần, lướt gần cuối tự vẽ thêm
-const tMoi = (x) => (x.t || 0) || (x.i != null ? -1e12 + x.i : -2e12);   // đơn tự động/tay có giờ tạo; đơn Sheet theo thứ tự dòng
+// (18/12) "Mới trước" trong 1 ngày: cụm giữ nguyên thứ tự (VN, NGL, IML, đơn tay), trong cụm đảo ngược đúng thứ tự "Cũ trước" (theo SỐ đơn, không theo giờ tạo)
+const cmpMoi = (a, b) => { const x = hang(a), y = hang(b); return x[0] - y[0] || x[1] - y[1] || -cmpTrongNgay(a, b); };
 
 export default function Don({ orders: raw, prices: rawPrices, onSave, ready, reporting }) {
   const prices = useSameJson(rawPrices);
@@ -118,7 +119,7 @@ export default function Don({ orders: raw, prices: rawPrices, onSave, ready, rep
     const groups = days.map((d) => {
       let os = by.get(d);
       if (srt === "due") os = [...os].sort((a, b) => dueK(a) - dueK(b));
-      else if (srt === "desc") os = os.map((x, i) => [x, i, hang(x)[0]]).sort((a, b) => a[2] - b[2] || tMoi(b[0]) - tMoi(a[0]) || b[1] - a[1]).map((a) => a[0]);   // (16/12) trong ngày: giữ cụm Khách VN -> NGL -> IML -> đơn tay, trong cụm đơn mới nhất lên đầu
+      else if (srt === "desc") os = [...os].sort(cmpMoi);   // (18/12) trong ngày: giữ cụm Khách VN -> NGL -> IML -> đơn tay, trong cụm số đơn LỚN nhất lên đầu (đúng ngược "Cũ trước")
       return { d, os };
     });
     return { days, groups };
@@ -130,8 +131,12 @@ export default function Don({ orders: raw, prices: rawPrices, onSave, ready, rep
   const [nVe, setNVe] = useState(BUOC);
   useEffect(() => { setNVe(BUOC); }, [tab, src, ql, srt]);
   const veRef = useRef();
-  const ve = []; { let con = nVe; for (const g of groups) { const o = isOpen(g.d, g.os); const k = o ? Math.max(0, Math.min(g.os.length, con)) : 0; ve.push({ ...g, open: o, hien: o ? g.os.slice(0, k) : [] }); if (o) con -= k; } }
-  const conLai = ve.reduce((t, g) => t + (g.open ? g.os.length - g.hien.length : 0), 0);
+  // (18/12) ngày bạn BẤM mở thì hiện đủ đơn ngay (trước đây hết lượt vẽ thì ngày mở ra trống trơn);
+  //         hết lượt vẽ giữa chừng thì DỪNG, không vẽ tiêu đề các ngày sau (trước đây hiện tiêu đề rỗng xen kẽ -> trông lộn xộn), lướt xuống sẽ vẽ tiếp
+  const ve = []; { let con = nVe; for (const g of groups) { const o = isOpen(g.d, g.os); const k = !o ? 0 : open[g.d] === true ? g.os.length : Math.max(0, Math.min(g.os.length, con)); if (o && k === 0) break; ve.push({ ...g, open: o, hien: g.os.slice(0, k) }); if (o) { con -= k; if (k < g.os.length) break; } } }
+  const conDon = groups.reduce((t, g, i) => t + (i < ve.length ? (ve[i].open ? g.os.length - ve[i].hien.length : 0) : isOpen(g.d, g.os) ? g.os.length : 0), 0);
+  const conNgay = groups.length - ve.length;
+  const conLai = conDon + conNgay;   // > 0 = còn phần chưa vẽ
   useEffect(() => {
     const el = veRef.current; if (!el || !conLai) return;
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setNVe((n) => n + BUOC); }, { rootMargin: "1200px 0px" });
@@ -230,7 +235,7 @@ export default function Don({ orders: raw, prices: rawPrices, onSave, ready, rep
       </div>
       )}
 
-      {conLai > 0 && <div ref={veRef} className="flex justify-center"><Button size="sm" variant="ghost" onClick={() => setNVe((n) => n + BUOC * 3)}>Đang hiện thêm… còn {fmt(conLai)} đơn</Button></div>}
+      {conLai > 0 && <div ref={veRef} className="flex justify-center"><Button size="sm" variant="ghost" onClick={() => setNVe((n) => n + BUOC * 3)}>{conDon > 0 ? `Đang hiện thêm… còn ${fmt(conDon)} đơn` : `Đang hiện thêm… còn ${fmt(conNgay)} ngày`}</Button></div>}
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-3">
         {ready && !orders.length && <p className="w-full rounded-2xl border border-dashed border-line bg-white/60 px-4 py-8 text-center text-[14px] text-ink-3">Chưa có đơn nào. Đơn tự động hiện sau khi máy nhà cài gói WEB TỔNG ĐÀI; đơn cũ: bấm “Nhập đơn cũ từ Sheet”.</p>}
         {orders.length > 0 && <span className="tnum">Đang hiện {fmt(list.length)} đơn trong {groups.length} ngày. Ngày cũ hơn 10 ngày và ngày đã xong hết đơn tự thu gọn, bấm tiêu đề ngày để mở.</span>}
