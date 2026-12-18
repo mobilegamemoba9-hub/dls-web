@@ -6,7 +6,7 @@
 //      NGL xếp số nhỏ lên trên, IML xếp ngày cũ rồi số nhỏ; nút chép tiến độ 1 đơn; nhãn "Mới" cho đơn vừa xong/dừng từ lần mở trước.
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { RefreshCw, Search, X, ChevronDown, Copy, Check, Pause, Play, CircleCheck, LoaderCircle, TriangleAlert, Pin, RotateCcw } from "lucide-react";
+import { RefreshCw, Search, X, ChevronDown, Copy, Check, Pause, Play, CircleCheck, LoaderCircle, TriangleAlert, Pin, RotateCcw, ListChecks, Square, SquareCheck } from "lucide-react";
 import "../index.css";
 import { cn, GoldBar, Coin, Gem } from "../ui.jsx";
 import { firebaseConfig } from "../firebase-config.js";
@@ -175,6 +175,12 @@ function App() {
   const doiMo = (g) => setMo((m) => { const v = { ...m, [g]: !m[g] }; lsSet("tra:mo", v); return v; });
   const doiDon = (id) => setMoDon((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const conLai = Math.min(60, Math.max(0, Math.ceil((at + CHAN_MS - now) / 1000)));
+  // (18/12) CHỌN NHIỀU ĐƠN có nút (đơn tặng + đơn NGL gói DAY) -> Tạm dừng / Chạy lại 1 lần
+  const [chonMo, setChonMo] = useState(false);
+  const [chonSet, setChonSet] = useState(() => new Set());
+  const [hoiN, setHoiN] = useState(false);
+  const [baoN, setBaoN] = useState(null);       // {s: "gui" | "loi", n}
+  useEffect(() => { if (!baoN) return undefined; const id = setTimeout(() => setBaoN(null), 6000); return () => clearTimeout(id); }, [baoN]);
 
   const p = (data && data.p) || "";
   const cmp = p === "IML" || p === "VN"
@@ -184,8 +190,25 @@ function App() {
     done: ds.filter((x) => x.nhom === "done").length, stop: ds.filter((x) => x.nhom === "stop").length }), [ds]);
   const qq = q.trim().toLowerCase().replace(/\s+/g, "");
   const loc2 = ds.filter((x) => (loc === "all" || (loc === "soon" ? sapXong(x) : x.nhom === loc)) && (!qq || String(x.n).toLowerCase().includes(qq) || String(x.ten || "").toLowerCase().replace(/\s+/g, "").includes(qq)));
-  const ghim = (a, b) => (b.qk && b.nhom === "run" ? 1 : 0) - (a.qk && a.nhom === "run" ? 1 : 0);   // (03/12) đơn đối tác ghim ô đầu
+  const laDt = (x) => !!(x.qk && !x.qd && x.nhom === "run");        // (18/12) qd = đơn NGL gói DAY thường (có nút nhưng KHÔNG ghim)
+  const ghim = (a, b) => (laDt(b) ? 1 : 0) - (laDt(a) ? 1 : 0);   // (03/12) đơn đối tác ghim ô đầu
   const nhom = { run: loc2.filter((x) => x.nhom === "run").sort((a, b) => ghim(a, b) || cmp(a, b)), done: loc2.filter((x) => x.nhom === "done").sort(cmp), stop: loc2.filter((x) => x.nhom === "stop").sort(cmp) };
+  const coNut = (x) => !!(x.qk && x.nhom === "run");
+  const nutDs = loc2.filter(coNut);                       // đơn có nút đang hiện (theo lọc / tìm)
+  const chonDs = ds.filter((x) => coNut(x) && chonSet.has(x.id));
+  const tongNut = ds.filter(coNut).length;
+  const doiChon = (id) => setChonSet((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const thoatChon = () => { setChonMo(false); setChonSet(new Set()); setHoiN(false); };
+  const guiNhieu = async (l) => {
+    const ds2 = chonDs.map((x) => ({ qk: x.qk, n: Math.random().toString(36).slice(2, 12) }));
+    setHoiN(false);
+    if (!ds2.length) return;
+    const kq = await Promise.all(ds2.map((v) => guiYc(v.qk, l, v.n).then(() => true, () => false)));
+    window.dispatchEvent(new CustomEvent("tra-nhieu", { detail: { l, ds: ds2.map((v, i) => ({ ...v, ok: kq[i] })) } }));   // thẻ đang hiện: chuyển "Chờ máy xác nhận"
+    const loi = kq.filter((v) => !v).length;
+    setBaoN(loi ? { s: "loi", n: loi } : { s: "gui", n: ds2.length });
+    setChonMo(false); setChonSet(new Set());
+  };
   const moThat = (g) => mo[g] || loc === g || (loc === "soon" && g === "run") || !!qq;     // lọc đúng khu hoặc đang tìm -> tự mở
 
   const nodeT = data && data.t ? data.t * 1000 : 0;
@@ -193,7 +216,7 @@ function App() {
   const nut = NUT[p] || NUT[""];
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] px-4 pb-14 pt-[max(16px,env(safe-area-inset-top))] sm:px-6">
+    <div className={cn("mx-auto w-full max-w-[1180px] px-4 pt-[max(16px,env(safe-area-inset-top))] sm:px-6", chonMo ? "pb-36" : "pb-14")}>
       <header className="flex flex-wrap items-center justify-between gap-3 py-3">
         <div className="min-w-0">
           <h1 className="text-[26px] font-bold tracking-[-0.02em] sm:text-[30px]">{t.title}</h1>
@@ -242,16 +265,60 @@ function App() {
               </label>
             </div>
 
+            {tongNut >= 2 && !chonMo && (
+              <div className="-mb-2 flex justify-end">
+                <button type="button" onClick={() => { setChonMo(true); setBaoN(null); }}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[12.5px] font-semibold text-ink hover:bg-wash">
+                  <ListChecks className="size-4" aria-hidden="true" />{t.dt.nhieu}</button>
+              </div>
+            )}
             {!ds.length ? <Thong t={t.empty} tone="off" nho />
               : !loc2.length ? <Thong t={t.none} tone="off" nho />
               : ["run", "done", "stop"].filter((g) => nhom[g].length).map((g) => (
                 <Nhom key={g} g={g} ten={t.sec[g]} n={nhom[g].length} moi={nhom[g].filter((x) => moi.has(x.id)).length} t={t} f={f} mo={moThat(g)} onDoi={() => doiMo(g)}>
-                  {nhom[g].map((x) => <Dong key={x.id} x={x} t={t} f={f} now={now} mo={moDon.has(x.id)} onDoi={() => doiDon(x.id)} moi={moi.has(x.id)} />)}
+                  {nhom[g].map((x) => <Dong key={x.id} x={x} t={t} f={f} now={now} mo={moDon.has(x.id)} onDoi={() => doiDon(x.id)} moi={moi.has(x.id)}
+                    chonMo={chonMo && coNut(x)} daChon={chonSet.has(x.id)} onChon={() => doiChon(x.id)} />)}
                 </Nhom>
               ))}
             <p className="pt-2 text-center text-[12.5px] leading-relaxed text-ink-3">{t.keep} {t.foot(f.zone)}</p>
           </main>
         )}
+      {chonMo && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-10px_28px_-14px_oklch(0_0_0/0.3)] sm:px-6">
+          <div className="mx-auto max-w-[1180px]">
+            {hoiN ? (
+              <div className="flex flex-wrap items-center gap-2 text-[13px] leading-snug text-ink-2">
+                <span className="min-w-[200px] flex-1">{t.dt.askN(chonDs.length, f.hm(ve7h(now)))}</span>
+                <div className="ml-auto flex gap-1.5">
+                  <button type="button" onClick={() => setHoiN(false)} className={NUT_PHU_S}>{t.dt.cancel}</button>
+                  <button type="button" onClick={() => guiNhieu("dung")} className={NUT_CHINH_S}><Pause className="size-3.5 fill-current" aria-hidden="true" />{t.dt.pause}</button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span role="status" className="tnum text-[13.5px] font-semibold text-ink">{t.dt.daChon(chonDs.length)}</span>
+                {nutDs.length > 0 && (
+                  <button type="button" onClick={() => setChonSet(nutDs.every((x) => chonSet.has(x.id)) ? new Set() : new Set(nutDs.map((x) => x.id)))}
+                    className="cursor-pointer text-[13px] font-semibold text-brand-ink hover:underline underline-offset-4">
+                    {nutDs.every((x) => chonSet.has(x.id)) ? t.dt.boChon : t.dt.chonHet}</button>
+                )}
+                <div className="ml-auto flex items-center gap-1.5">
+                  <button type="button" disabled={!chonDs.length} onClick={() => setHoiN(true)} className={cn(NUT_PHU_S, "disabled:cursor-default disabled:opacity-45")}>
+                    <Pause className="size-3.5 fill-current" aria-hidden="true" />{t.dt.pause}</button>
+                  <button type="button" disabled={!chonDs.length} onClick={() => guiNhieu("chay")} className={cn(NUT_CHINH_S, "disabled:cursor-default disabled:opacity-45")}>
+                    <Play className="size-3.5 fill-current" aria-hidden="true" />{t.dt.resume}</button>
+                  <button type="button" onClick={thoatChon} aria-label={t.dt.xong} title={t.dt.xong}
+                    className="grid size-9 cursor-pointer place-items-center rounded-lg text-ink-3 hover:bg-wash hover:text-ink"><X className="size-4" /></button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {baoN && !chonMo && (
+        <div role="status" className={cn("fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-xl px-4 py-2.5 text-center text-[13px] font-medium text-white shadow-[var(--shadow-card)]",
+          baoN.s === "loi" ? "bg-err" : "bg-ink")}>{baoN.s === "loi" ? t.dt.loiN(baoN.n) : t.dt.guiN(baoN.n)}</div>
+      )}
     </div>
   );
 }
@@ -272,7 +339,7 @@ function Nhom({ g, ten, n, moi, t, f, mo, onDoi, children }) {
   );
 }
 
-function Dong({ x, t, f, now, mo, onDoi, moi }) {
+function Dong({ x, t, f, now, mo, onDoi, moi, chonMo = false, daChon = false, onChon }) {
   const tone = TONE_S[x.s];
   const coVang = x.tg > 0 && x.s !== "noi" && !x.cs;
   const coNgay = !x.tg && +x.td > 0 && x.s !== "noi";
@@ -284,9 +351,20 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
   const barTone = x.s === "xong" ? "ok" : x.s === "dung" ? "err" : coNgay || coDy ? "run" : "gold";
   const gc = ghiChu(x, t, f, now);
   const ten = x.ten || x.n;
-  const dt = !!(x.qk && x.nhom === "run");               // (03/12) đơn tặng đối tác: thẻ nền xanh đậm (gradient) + nút tạm dừng/chạy lại
+  // (18/12) đầu thẻ là <div> (không phải <button>) để GIỮ / KÉO chọn chữ được (chép tên đơn); kéo chọn chữ thì không mở/đóng thẻ.
+  const keo = useRef(null);
+  const bamDau = () => (chonMo ? onChon() : onDoi());
+  const onBam = (e) => {
+    const k = keo.current;
+    if (k && Math.hypot(e.clientX - k[0], e.clientY - k[1]) > 6) return;          // vừa kéo chọn chữ
+    const sel = typeof window !== "undefined" && window.getSelection ? window.getSelection() : null;
+    if (sel && !sel.isCollapsed && e.currentTarget.contains(sel.anchorNode)) return;   // đang bôi đen chữ trong thẻ
+    bamDau();
+  };
+  const dt = !!(x.qk && !x.qd && x.nhom === "run");     // (03/12) đơn tặng đối tác: thẻ nền xanh đậm (gradient) + nút tạm dừng/chạy lại
+  const nutNgl = !!(x.qk && x.qd && x.nhom === "run");   // (18/12) đơn NGL gói DAY: thẻ thường + cùng nút tạm dừng/chạy lại (bản sáng)
   return (
-    <article style={dt ? DT_NEN : undefined} className={cn("relative min-w-0 overflow-hidden rounded-xl border bg-white transition-colors",
+    <article style={dt ? DT_NEN : undefined} className={cn("relative min-w-0 overflow-hidden rounded-xl border bg-white transition-colors", chonMo && daChon && "ring-2 ring-brand ring-offset-1",
       dt ? "border-[oklch(1_0_0/0.08)] shadow-[0_10px_24px_-14px_oklch(0.27_0.055_168/0.8)]" : mo ? "border-brand/50 shadow-[var(--shadow-card)]" : "border-line hover:border-ink-3/40")}>
       {dt && (
         <div className={cn("flex items-center gap-1.5 pt-2.5 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[oklch(0.84_0.14_85)]", "pl-3.5 pr-3.5")}>
@@ -294,8 +372,13 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
           <Pin className="ml-auto size-3.5 text-ink-3" aria-label={t.dt.pin} />
         </div>
       )}
-      <button type="button" onClick={onDoi} aria-expanded={mo} className={cn("block w-full cursor-pointer py-2.5 text-left", dt ? "px-3.5 pt-1" : "px-3.5")}>
+      <div role="button" tabIndex={0} onClick={onBam} onPointerDown={(e) => { keo.current = [e.clientX, e.clientY]; }}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bamDau(); } }}
+        aria-expanded={chonMo ? undefined : mo} aria-pressed={chonMo ? daChon : undefined}
+        className={cn("block w-full cursor-pointer select-text py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand", dt ? "px-3.5 pt-1" : "px-3.5")}>
         <div className="flex items-center gap-2">
+          {chonMo && (daChon ? <SquareCheck className={cn("size-[18px] shrink-0", dt ? "text-[oklch(0.84_0.14_85)]" : "text-brand")} aria-hidden="true" />
+            : <Square className="size-[18px] shrink-0 text-ink-3" aria-hidden="true" />)}
           {moi && <span className="shrink-0 rounded-md bg-brand px-1.5 py-px text-[10.5px] font-bold uppercase text-white">{t.neu}</span>}
           <span className={cn("min-w-0 flex-1 text-[14px] font-semibold leading-snug text-ink", mo ? "[overflow-wrap:anywhere]" : "truncate")} title={ten}>{ten}</span>
           {x.a && !x.ten && <span className="tnum shrink-0 rounded-md bg-wash px-1.5 py-px text-[11.5px] font-semibold text-ink-2">{x.a}</span>}
@@ -314,8 +397,8 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
           {coDk(x) && dk(x) !== undefined && <span className={cn("ml-auto shrink-0", dk(x) != null && dk(x) <= 1 ? "font-semibold text-ok-ink" : "text-ink-3")}>{dk(x) == null ? t.calc : t.left(dk(x))}</span>}
           {x.nhom !== "run" && x.tx > 0 && <span className="ml-auto shrink-0 text-ink-3">{f.dt(x.tx)}</span>}
         </div>
-      </button>
-      {dt && <NutDoiTac x={x} t={t} f={f} now={now} />}
+      </div>
+      {(dt || nutNgl) && <NutDoiTac x={x} t={t} f={f} now={now} sang={nutNgl} />}
       {mo && (
         <div className="border-t border-line-2 px-3.5 pb-3 pt-2.5 text-[13px]">
           {coTab && (
@@ -349,7 +432,10 @@ function Dong({ x, t, f, now, mo, onDoi, moi }) {
           {gc && <p className={cn("mt-1.5 leading-snug", x.s === "dung" ? "text-err-ink" : x.s === "gd" || x.s === "tam" ? "text-warn-ink" : "text-ink-2")}>{gc}</p>}
           <div className="tnum mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]">
             {x.t0 > 0 && <span><span className="text-ink-3">{t.received} </span><span className="font-medium text-ink-2">{f.dt(x.t0)}</span></span>}
-            <Chep text={textChep(x, t, f, now)} t={t} />
+            <span className="ml-auto flex flex-wrap gap-1.5">
+              <Chep text={ten} t={t} ten={t.copyName} />
+              <Chep text={textChep(x, t, f, now)} t={t} />
+            </span>
           </div>
           </>}
         </div>
@@ -397,8 +483,14 @@ function Co() {   // lá cờ Bangladesh nhỏ (vẽ bằng CSS, không dùng em
   return <span aria-hidden="true" className="relative inline-block h-[11px] w-4 shrink-0 rounded-[2px] bg-[#006a4e] ring-1 ring-[rgb(255_255_255/0.55)]"><span className="absolute left-[5px] top-[2.5px] size-1.5 rounded-full bg-[#f42a41]" /></span>;
 }
 
-function NutDoiTac({ x, t, f, now }) {
+// (18/12) bản SÁNG cho thẻ thường (đơn NGL gói DAY): cùng hành vi, đổi màu nút / nền dải cho hợp nền trắng.
+const NUT_CHINH_S = "inline-flex h-9 min-w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-brand px-3 text-[13px] font-semibold text-white transition-colors hover:bg-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+const NUT_PHU_S = "inline-flex h-9 min-w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3 text-[13px] font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+
+function NutDoiTac({ x, t, f, now, sang = false }) {
   const d = t.dt;
+  const NUT_C = sang ? NUT_CHINH_S : NUT_CHINH, NUT_P = sang ? NUT_PHU_S : NUT_PHU;
+  const NEN = sang ? "bg-wash" : "bg-[oklch(1_0_0/0.06)]";
   const [xn, setXn] = useState(null);           // xác nhận mới nhất của máy
   const [cho, setCho] = useState(null);         // {l, n, at} đang chờ máy trả lời
   const [hoi, setHoi] = useState(false);        // đang hỏi lại trước khi Tạm dừng
@@ -424,6 +516,17 @@ function NutDoiTac({ x, t, f, now }) {
     const id = setInterval(() => { if (Date.now() - cho.at > CHO_XN_MS) { setCho(null); setLoi("timeout"); } else doc(); }, 2000);
     return () => clearInterval(id);
   }, [cho, doc]);
+
+  useEffect(() => {                                // (18/12) trang vừa gửi lệnh cho NHIỀU đơn: thẻ này có trong đó -> hiện "chờ máy xác nhận" như tự bấm
+    const nghe = (e) => {
+      const v = ((e.detail && e.detail.ds) || []).find((z) => z.qk === x.qk);
+      if (!v) return;
+      setHoi(false);
+      if (v.ok) { setLoi(""); setCho({ l: e.detail.l, n: v.n, at: Date.now() }); } else { setCho(null); setLoi("net"); }
+    };
+    window.addEventListener("tra-nhieu", nghe);
+    return () => window.removeEventListener("tra-nhieu", nghe);
+  }, [x.qk]);
 
   const gui = async (l) => {
     setHoi(false); setLoi("");
@@ -461,32 +564,32 @@ function NutDoiTac({ x, t, f, now }) {
   }
   const lai = () => gui(cho ? cho.l : xn && xn.s === "dung" ? "chay" : "dung");
   const Icon = st.icon;
-  const mau = { run: "text-[oklch(0.86_0.12_155)]", wait: "text-warn-ink", err: "text-err-ink", "": "text-ink-2" }[st.tone];
+  const mau = { run: sang ? "text-ok-ink" : "text-[oklch(0.86_0.12_155)]", wait: "text-warn-ink", err: "text-err-ink", "": "text-ink-2" }[st.tone];
   const bam = (l) => (l === "dung" ? () => setHoi(true) : l === "chay" ? () => gui("chay") : lai);
 
   return (
     <div className="px-3.5 pb-2.5">
       {hoi ? (
-        <div className="rounded-lg bg-[oklch(1_0_0/0.06)] px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-2">
+        <div className={cn("rounded-lg px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-2", NEN)}>
           {d.ask(gio7)}
           <div className="mt-2 flex justify-end gap-1.5">
-            <button type="button" onClick={() => setHoi(false)} className={cn(NUT_PHU, "min-w-20")}>{d.cancel}</button>
-            <button type="button" onClick={() => gui("dung")} className={NUT_CHINH}><Pause className="size-3.5 fill-current" aria-hidden="true" />{d.pause}</button>
+            <button type="button" onClick={() => setHoi(false)} className={cn(NUT_P, "min-w-20")}>{d.cancel}</button>
+            <button type="button" onClick={() => gui("dung")} className={NUT_C}><Pause className="size-3.5 fill-current" aria-hidden="true" />{d.pause}</button>
           </div>
         </div>
       ) : (
-        <div className="flex min-h-12 items-center gap-2.5 rounded-lg bg-[oklch(1_0_0/0.06)] py-1.5 pl-2.5 pr-1.5 text-[12.5px]">
+        <div className={cn("flex min-h-12 items-center gap-2.5 rounded-lg py-1.5 pl-2.5 pr-1.5 text-[12.5px]", NEN)}>
           <span role="status" aria-live="polite" className={cn("flex min-w-0 flex-1 items-center gap-1.5", mau)}>
             <Icon className={cn("size-[15px] shrink-0", st.spin && "animate-spin", st.icon === Pause && "fill-current")} aria-hidden="true" />
             <span className="min-w-0 leading-snug [overflow-wrap:anywhere]"><b className="font-semibold">{st.ten}</b>{st.luc && <span className="whitespace-nowrap text-ink-3"> · {st.luc}</span>}</span>
           </span>
           {nut && (nut.tat ? (
-            <button type="button" disabled className="inline-flex h-9 min-w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[oklch(1_0_0/0.06)] px-3 text-[13px] font-semibold text-[oklch(0.8_0.04_165)]">
+            <button type="button" disabled className={cn("inline-flex h-9 min-w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold", sang ? "border border-line bg-white text-ink-3" : "bg-[oklch(1_0_0/0.06)] text-[oklch(0.8_0.04_165)]")}>
               {nut.l === "chay" ? <Play className="size-3.5 fill-current" aria-hidden="true" /> : <Pause className="size-3.5 fill-current" aria-hidden="true" />}{nut.l === "chay" ? d.resume : d.pause}</button>
           ) : nut.l === "chay" ? (
-            <button type="button" onClick={bam("chay")} className={NUT_CHINH}><Play className="size-3.5 fill-current" aria-hidden="true" />{d.resume}</button>
+            <button type="button" onClick={bam("chay")} className={NUT_C}><Play className="size-3.5 fill-current" aria-hidden="true" />{d.resume}</button>
           ) : (
-            <button type="button" onClick={bam(nut.l)} className={NUT_PHU}>
+            <button type="button" onClick={bam(nut.l)} className={NUT_P}>
               {nut.l === "lai" ? <RotateCcw className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5 fill-current" aria-hidden="true" />}{nut.l === "lai" ? d.retry : d.pause}</button>
           ))}
         </div>
@@ -555,7 +658,7 @@ function MucDn({ x, t, f }) {
   );
 }
 
-function Chep({ text, t }) {
+function Chep({ text, t, ten }) {
   const [ok, setOk] = useState(false);
   const id = useRef();
   const go = () => {
@@ -564,8 +667,8 @@ function Chep({ text, t }) {
   };
   return (
     <button type="button" onClick={go} data-chep={text}
-      className={cn("ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[12.5px] font-medium hover:bg-wash", ok ? "text-ok-ink" : "text-ink")}>
-      {ok ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{ok ? t.copied : t.copy}
+      className={cn("inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[12.5px] font-medium hover:bg-wash", ok ? "text-ok-ink" : "text-ink")}>
+      {ok ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}{ok ? t.copied : ten || t.copy}
     </button>
   );
 }

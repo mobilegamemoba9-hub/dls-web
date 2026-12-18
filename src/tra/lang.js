@@ -35,7 +35,7 @@ export const T = {
     foot: (z) => `Updated about every 10 minutes. Times are shown in your local time (${z}). Questions? Message us on Messenger.`,
     soon: "Almost done", tran: (n) => `${n}/100 matches`, today: "today", calc: "Estimating…",
     left: (d) => (d === 0 ? "Done today" : d === 1 ? "Done tomorrow" : `~${d} days left`), upd: (a) => `Updated ${a}`, keep: "Completed and stopped orders stay here for 7 days.",
-    lang: "Language", copy: "Copy progress", copied: "Copied", neu: "New", show: "Show", hide: "Hide",
+    lang: "Language", copy: "Copy progress", copyName: "Copy name", copied: "Copied", neu: "New", show: "Show", hide: "Hide",
   },
   vi: {
     title: "Tiến độ đơn", sub: "Dịch vụ cày DLS", partner: (p) => (p === "VN" ? DOI_TAC.VN : `${DOI_TAC[p] || p} (${p})`),
@@ -64,7 +64,7 @@ export const T = {
     foot: () => "Cập nhật khoảng 10 phút/lần. Giờ hiển thị theo giờ Việt Nam. Thắc mắc nhắn chúng tôi qua Messenger.",
     soon: "Sắp xong", tran: (n) => `${n}/100 trận`, today: "hôm nay", calc: "Đang tính…",
     left: (d) => (d === 0 ? "Xong hôm nay" : d === 1 ? "Xong ngày mai" : `Còn ~${d} ngày`), upd: (a) => `Cập nhật ${a}`, keep: "Đơn xong / dừng được giữ ở đây 7 ngày.",
-    lang: "Ngôn ngữ", copy: "Chép tiến độ", copied: "Đã chép", neu: "Mới", show: "Mở", hide: "Thu gọn",
+    lang: "Ngôn ngữ", copy: "Chép tiến độ", copyName: "Chép tên đơn", copied: "Đã chép", neu: "Mới", show: "Mở", hide: "Thu gọn",
   },
   bn: {
     title: "অর্ডারের অগ্রগতি", sub: "DLS ফার্মিং সার্ভিস", partner: (p) => (p === "VN" ? DOI_TAC.VN : `${DOI_TAC[p] || p} (${p})`),
@@ -93,7 +93,7 @@ export const T = {
     foot: (z) => `প্রায় প্রতি 10 মিনিটে আপডেট হয়। সময় আপনার স্থানীয় সময়ে দেখানো (${z})। প্রশ্ন থাকলে Messenger-এ মেসেজ করুন।`,
     soon: "প্রায় শেষ", tran: (n) => `${n}/100 ম্যাচ`, today: "আজ", calc: "হিসাব চলছে…",
     left: (d) => (d === 0 ? "আজ শেষ হবে" : d === 1 ? "আগামীকাল শেষ হবে" : `আরও ~${d} দিন`), upd: (a) => `আপডেট ${a}`, keep: "সম্পন্ন ও বন্ধ অর্ডার এখানে 7 দিন থাকে।",
-    lang: "ভাষা", copy: "অগ্রগতি কপি করুন", copied: "কপি হয়েছে", neu: "নতুন", show: "দেখুন", hide: "লুকান",
+    lang: "ভাষা", copy: "অগ্রগতি কপি করুন", copyName: "নাম কপি করুন", copied: "কপি হয়েছে", neu: "নতুন", show: "দেখুন", hide: "লুকান",
   },
   uz: {
     title: "Buyurtmalar holati", sub: "DLS farming xizmati", partner: (p) => (p === "VN" ? DOI_TAC.VN : `${DOI_TAC[p] || p} (${p})`),
@@ -122,7 +122,7 @@ export const T = {
     foot: (z) => `Taxminan har 10 daqiqada yangilanadi. Vaqt mahalliy vaqtingizda ko‘rsatilgan (${z}). Savollar bo‘lsa, Messenger orqali yozing.`,
     soon: "Tugashiga oz qoldi", tran: (n) => `${n}/100 o‘yin`, today: "bugun", calc: "Hisoblanmoqda…",
     left: (d) => (d === 0 ? "Bugun tugaydi" : d === 1 ? "Ertaga tugaydi" : `~${d} kun qoldi`), upd: (a) => `Yangilandi: ${a}`, keep: "Tugallangan va to‘xtatilgan buyurtmalar bu yerda 7 kun turadi.",
-    lang: "Til", copy: "Holatni nusxalash", copied: "Nusxalandi", neu: "Yangi", show: "Ko‘rsatish", hide: "Yashirish",
+    lang: "Til", copy: "Holatni nusxalash", copyName: "Nomini nusxalash", copied: "Nusxalandi", neu: "Yangi", show: "Ko‘rsatish", hide: "Yashirish",
   },
 };
 
@@ -172,10 +172,14 @@ export const T_DAY = {
 };
 
 // (03/12) ĐƠN TẶNG ĐỐI TÁC (acc chính của đối tác): thẻ ghim đầu mục Đang làm + nút Tạm dừng / Chạy lại.
+//   (18/12) + đơn NGL gói DAY dùng chung chữ này; + chọn nhiều đơn bấm 1 lần (nhieu..loiN).
 //   Máy Xeon xác nhận qua /pub/xn/<khóa>. Bản BN / UZ do Claude dịch - nhờ đối tác xem lại.
 export const T_DT = {   // (03/12 tối) chữ gọn: bỏ "Ghim", bỏ "M15" trước giờ, câu hỏi lại 1 dòng
   en: {
     lab: "Partner", pin: "Pinned",
+    nhieu: "Select orders", chonHet: "Select all", boChon: "Clear", xong: "Done", daChon: (n) => `${n} selected`,
+    askN: (n, h) => `Pause ${n} orders? Bots stop and close the game in a few seconds. They resume by themselves at ${h}.`,
+    guiN: (n) => `Sent to ${n} orders. Waiting for machines to confirm…`, loiN: (n) => `${n} couldn't be sent. Check your connection.`,
     run: "Running", dung: "Paused, game closed", dungTat: "Paused", admin: "Paused by admin",
     tat: "Bot off", tatDem: "100 matches done today", cho: "Waiting for confirmation…", tai: "Loading…",
     at: (m, h) => h, auto: (h) => `Resumes ${h}`,
@@ -187,6 +191,9 @@ export const T_DT = {   // (03/12 tối) chữ gọn: bỏ "Ghim", bỏ "M15" tr
   },
   vi: {
     lab: "Đối tác", pin: "Ghim",
+    nhieu: "Chọn nhiều đơn", chonHet: "Chọn hết", boChon: "Bỏ chọn", xong: "Xong", daChon: (n) => `Đã chọn ${n}`,
+    askN: (n, h) => `Tạm dừng ${n} đơn? Bot dừng và tắt game sau vài giây. Tự chạy lại lúc ${h}.`,
+    guiN: (n) => `Đã gửi ${n} đơn. Chờ máy xác nhận…`, loiN: (n) => `${n} đơn không gửi được. Kiểm tra mạng.`,
     run: "Đang chạy", dung: "Đã dừng, game tắt", dungTat: "Đã dừng", admin: "Admin đang dừng",
     tat: "Bot tắt", tatDem: "Đủ 100 trận hôm nay", cho: "Chờ máy xác nhận…", tai: "Đang tải…",
     at: (m, h) => h, auto: (h) => `Tự chạy lại ${h}`,
@@ -198,6 +205,9 @@ export const T_DT = {   // (03/12 tối) chữ gọn: bỏ "Ghim", bỏ "M15" tr
   },
   bn: {
     lab: "পার্টনার", pin: "পিন করা",
+    nhieu: "অর্ডার বাছাই", chonHet: "সব বাছাই", boChon: "বাতিল বাছাই", xong: "শেষ", daChon: (n) => `${n}টি বাছাই`,
+    askN: (n, h) => `${n}টি অর্ডার বিরতি দেবেন? কয়েক সেকেন্ডে বট থামবে ও গেম বন্ধ হবে। ${h}-এ নিজে চালু হবে।`,
+    guiN: (n) => `${n}টি অর্ডারে পাঠানো হয়েছে। নিশ্চিতকরণের অপেক্ষা…`, loiN: (n) => `${n}টি পাঠানো যায়নি। সংযোগ দেখুন।`,
     run: "চলছে", dung: "বিরতি, গেম বন্ধ", dungTat: "বিরতিতে", admin: "অ্যাডমিন বিরতি দিয়েছে",
     tat: "বট বন্ধ", tatDem: "আজকের 100 ম্যাচ শেষ", cho: "নিশ্চিতকরণের অপেক্ষা…", tai: "লোড হচ্ছে…",
     at: (m, h) => h, auto: (h) => `${h}-এ আবার চালু`,
@@ -209,6 +219,9 @@ export const T_DT = {   // (03/12 tối) chữ gọn: bỏ "Ghim", bỏ "M15" tr
   },
   uz: {
     lab: "Hamkor", pin: "Qadalgan",
+    nhieu: "Buyurtmalarni tanlash", chonHet: "Hammasini tanlash", boChon: "Tanlovni bekor", xong: "Tayyor", daChon: (n) => `${n} ta tanlandi`,
+    askN: (n, h) => `${n} ta buyurtma to‘xtatilsinmi? Botlar bir necha soniyada to‘xtab, o‘yinni yopadi. ${h} da o‘zi davom etadi.`,
+    guiN: (n) => `${n} ta buyurtmaga yuborildi. Tasdiq kutilmoqda…`, loiN: (n) => `${n} tasi yuborilmadi. Internetni tekshiring.`,
     run: "Ishlayapti", dung: "To‘xtatildi, o‘yin yopildi", dungTat: "To‘xtatilgan", admin: "Admin to‘xtatgan",
     tat: "Bot o‘chiq", tatDem: "Bugungi 100 o‘yin tugadi", cho: "Tasdiq kutilmoqda…", tai: "Yuklanmoqda…",
     at: (m, h) => h, auto: (h) => `${h} da davom etadi`,
