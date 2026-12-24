@@ -272,6 +272,18 @@ const GIA_IML_DAY = { 4: "50.000đ", 7: "70.000đ", 9: "100.000đ", 13: "120.000
   28: "300.000đ", 34: "350.000đ" };                                                                 // (04/12) thêm 7/13 ngày theo gói DP; 18 ngày GIỮ 200k (chỉ 175DP = 180k)
 const GIA_NGL_DAY = { 4: "1.5$", 8: "3.1$", 17: "6.3$", 25: "9.5$", 44: "15.9$", 70: "23.8$", 7: "2.7$", 13: "4.7$" };   // (04/12) 25 ngày 9.3$ -> 9.5$; 4 ngày GIỮ 1.5$
 const usdNgay = (n) => `${Math.round(n * 37) / 100}$`;                                            // (04/12) NGL 1-6 DAY: 0.37$/ngày (riêng 4 ngày = 1.5$ theo bảng)
+// (24/12) Trọng chốt: NGL DAY ngoài bảng = giá mốc ngay dưới + 0.37$ mỗi ngày dư, không vượt giá mốc ngay trên (43 ngày = 15.9$).
+//   Từ 300 ngày = đơn tặng đối tác (356DAY, 365DAY) -> để trống, Trọng tự chọn.
+function nglNgayLe(n) {
+  if (n < 1 || n >= 300) return "";
+  const moc = Object.keys(GIA_NGL_DAY).map(Number).sort((a, b) => a - b);
+  const duoi = moc.filter((x) => x < n).at(-1), tren = moc.find((x) => x > n);
+  if (duoi == null) return "";
+  const cent = (x) => Math.round(parseFloat(GIA_NGL_DAY[x]) * 100);
+  let c = cent(duoi) + 37 * (n - duoi);
+  if (tren != null) c = Math.min(c, cent(tren));
+  return `${c / 100}$`;
+}
 // "IML12.190+102K.19/10(1948) M101" -> {vang: 190} ; "minhhoang.9NGAY.10/11(2301) M10" -> {ngay: 9} ; "NGL225.350-17K..." -> {vang: 350}
 export function goiOf(name) {
   const parts = String(name || "").trim().replace(/^(?:GL\.|KICK\.?)/i, "").split(".");
@@ -293,6 +305,7 @@ export function giaTuDong(name, src) {
   if (!g) return "";
   if (g.dp) return (src === "NGL" ? GIA_DP_NGL : GIA_DP_VN)[g.dp] || "";                    // (04/12) khách VN + IML chung bảng DP
   if (g.day && src === "NGL" && g.day >= 1 && g.day <= 6 && !GIA_NGL_DAY[g.day]) return usdNgay(g.day);
+  if (g.day && src === "NGL" && !GIA_NGL_DAY[g.day]) return nglNgayLe(g.day);
   if (g.day) return (src === "NGL" ? GIA_NGL_DAY : src === "IML" ? GIA_IML_DAY : {})[g.day] || "";   // (03/12) IML 34 ngày = 350k (Trọng chốt)
   if (g.ngay) return src === "NGL" ? "" : src === "IML" ? GIA_IML_DAY[g.ngay] || "" : GIA_VN_NGAY[g.ngay] || "";      // (03/12) IML không dùng nhầm bảng khách VN
   return (src === "NGL" ? GIA_NGL : src === "IML" ? GIA_IML : GIA_VN)[g.vang] || "";
