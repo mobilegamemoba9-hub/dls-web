@@ -282,7 +282,7 @@ export function goiOf(name) {
   if (m) return { day: +m[1] };
   m = /^(\d+)\s*dp$/i.exec(g);                        // (04/12) gói CÀY DP: "NGL474.62DP.4/12(4681) M35" -> {dp: 62}
   if (m) return { dp: +m[1] };
-  m = /^(\d+)(?:\s*[+-]\s*\d+)?\s*k$/i.exec(g);
+  m = /^(\d+)(?:\s*[+-]\s*\d+)*\s*k$/i.exec(g);   // (24/12) nhiều phần +/-: "70+3-13K" vẫn là gói 70K
   return m ? { vang: +m[1] } : null;
 }
 export function giaTuDong(name, src) {
