@@ -157,7 +157,7 @@ function PriceList({ prices, setPrices }) {
     <div>
       <div className="mb-2 flex items-center justify-between"><span className="text-[13px] font-medium text-ink-3">{usd ? "Đô la" : "Tiền Việt"}</span><Button size="sm" variant="ghost" onClick={() => add(usd)}><Plus />Thêm giá</Button></div>
       <ul className="grid gap-1.5 sm:grid-cols-2">
-        {prices.filter((p) => isUsd(p.v) === usd).map((p) => (
+        {prices.filter((p) => isUsd(p.v) === usd && !p.an).map((p) => (
           <li key={p.id} className="group flex items-center gap-2 rounded-xl border border-line-2 bg-wash/40 p-1.5 pr-1">
             <label className="relative size-7 shrink-0 cursor-pointer overflow-hidden rounded-lg ring-1 ring-ink/10" style={{ background: p.bg }} title="Đổi màu">
               <input type="color" value={p.bg} onChange={(e) => upd(p.id, { bg: e.target.value, fg: inkOn(e.target.value) })} className="absolute inset-0 cursor-pointer opacity-0" aria-label={`Màu của ${p.v}`} />

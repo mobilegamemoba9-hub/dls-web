@@ -94,7 +94,7 @@ function App({ user }) {
     catch (e) { setSaveErr("Chưa lưu được: " + ((e && (e.code || e.message)) || "lỗi mạng")); throw e; }
     setWeb((o) => (o.data ? { ...o, data: { ...o.data, web: localWeb() } } : o));
   };
-  const setPrices = (fn) => { const next = typeof fn === "function" ? fn(prices) : fn; onSave({ gia: next.map(({ v, bg, fg, d }) => ({ v, bg, fg, d: d ?? null })) }).catch(() => {}); };
+  const setPrices = (fn) => { const next = typeof fn === "function" ? fn(prices) : fn; onSave({ gia: next.filter((p) => !p.an).map(({ v, bg, fg, d }) => ({ v, bg, fg, d: d ?? null })) }).catch(() => {}); };
   const setRate = (n) => onSave({ "cfg/rate": n }).catch(() => {});
 
   // ghi lại trạng thái đơn thấy trên máy (để nhớ khi tab đã xóa); chỉ khi đổi loại / qua mốc 25%

@@ -94,7 +94,8 @@ export function ngayTheoGoi(name, src) {
 }
 // (05/12) giá thêm từ bảng giá 04/12 mà danh sách giá (Doanh thu -> Sửa danh sách giá) chưa có: tự thêm vào danh sách để có MÀU + số ngày.
 //   Màu = màu của giá CÙNG LOẠI TIỀN nhỏ hơn gần nhất trong danh sách hiện tại (đổi màu trong danh sách thì giá mới đổi theo).
-const GIA_THEM = { "70.000đ": 7, "120.000đ": 13, "180.000đ": 18, "0.37$": 1, "0.74$": 2, "1.11$": 3, "1.48$": 4, "1.85$": 5, "2.22$": 6 };
+const GIA_THEM = { "70.000đ": 7, "120.000đ": 13, "180.000đ": 18, "0.37$": 1, "0.74$": 2, "1.11$": 3, "1.48$": 4, "1.85$": 5, "1.87$": 5, "2.22$": 6, "2.24$": 6 };
+// (24/12) Trọng: ẩn giá NGL 1-6 ngày khỏi bảng chọn (đơn tự điền theo tên gói); vẫn giữ trong danh sách để có màu.
 const soGia = (v) => (/\$$/.test(v) ? parseFloat(v.replace(",", ".")) : parseInt(v.replace(/\D/g, ""), 10)) || 0;
 export function themGiaMoi(list) {
   const out = [...list];
@@ -104,7 +105,7 @@ export function themGiaMoi(list) {
     let k = -1;
     out.forEach((p, i) => { if (/\$$/.test(p.v) === usd && soGia(p.v) <= n && (k < 0 || soGia(p.v) >= soGia(out[k].v))) k = i; });
     const mau = k >= 0 ? out[k] : out.find((p) => /\$$/.test(p.v) === usd) || { bg: "#E9ECF0", fg: "#3F4A5A" };
-    const moi = { id: "them:" + v, v, bg: mau.bg, fg: mau.fg, d, them: true };
+    const moi = { id: "them:" + v, v, bg: mau.bg, fg: mau.fg, d, them: true, an: usd };
     if (k >= 0) out.splice(k + 1, 0, moi); else out.push(moi);
   }
   return out;

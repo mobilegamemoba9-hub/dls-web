@@ -153,7 +153,7 @@ export function buildOrders(data, live) {
     const s = sua[o.id] || {};
     const hit = byName.get(normName(o.name));
     o.rev = s.rev ?? o.rev ?? "";
-    if (!o.rev) { const a = giaTuDong(o.name, o.src); if (a) { o.rev = a; o.revTu = true; } }   // (29/11) tự điền giá theo gói, chọn tay vẫn thắng
+    if (!o.rev) { const a = giaTuDong(o.name, o.src, o.day); if (a) { o.rev = a; o.revTu = true; } }   // (29/11) tự điền giá theo gói, chọn tay vẫn thắng
     o.note = s.note ?? o.note ?? "";
     o.kq = s.kq || null;
     if (hit) {
@@ -297,14 +297,15 @@ export function goiOf(name) {
   m = /^(\d+)(?:\s*[+-]\s*\d+)*\s*k$/i.exec(g);   // (24/12) nhiều phần +/-: "70+3-13K" vẫn là gói 70K
   return m ? { vang: +m[1] } : null;
 }
-export function giaTuDong(name, src) {
+// day = ngày thuê "2026-12-24": NGL 5, 6 ngày thuê TRƯỚC 24/12 giữ giá cũ 1.85$ / 2.22$ (có thể đã thanh toán)
+export function giaTuDong(name, src, day) {
   const n = String(name || "").trim();
   if (/^GL\./i.test(n)) return "0đ";
   if (src !== "NGL" && src !== "IML" && src !== "Khách VN") return "";
   const g = goiOf(n);
   if (!g) return "";
   if (g.dp) return (src === "NGL" ? GIA_DP_NGL : GIA_DP_VN)[g.dp] || "";                    // (04/12) khách VN + IML chung bảng DP
-  if (g.day && src === "NGL" && g.day >= 1 && g.day <= 6 && !GIA_NGL_DAY[g.day]) return usdNgay(g.day);
+  if (g.day && src === "NGL" && (g.day <= 3 || (day && day < "2026-12-24" && g.day <= 6)) && g.day >= 1 && !GIA_NGL_DAY[g.day]) return usdNgay(g.day);
   if (g.day && src === "NGL" && !GIA_NGL_DAY[g.day]) return nglNgayLe(g.day);
   if (g.day) return (src === "NGL" ? GIA_NGL_DAY : src === "IML" ? GIA_IML_DAY : {})[g.day] || "";   // (03/12) IML 34 ngày = 350k (Trọng chốt)
   if (g.ngay) return src === "NGL" ? "" : src === "IML" ? GIA_IML_DAY[g.ngay] || "" : GIA_VN_NGAY[g.ngay] || "";      // (03/12) IML không dùng nhầm bảng khách VN

@@ -463,7 +463,7 @@ function PricePicker({ value, prices, onPick, cur = "both", src, none, tu }) {
   const group = (usd) => (
     <>
       <div className="mt-3 text-[12px] font-medium text-ink-3">{usd ? "Đô la" : "Tiền Việt"}</div>
-      <div className="mt-1.5 flex flex-wrap gap-1.5">{prices.filter((x) => isUsd(x.v) === usd).map((x) => <button key={x.id} type="button" onClick={() => pick(x.v)} className={cn("cursor-pointer rounded-lg transition-transform hover:scale-[1.04]", x.v === value && "ring-2 ring-ink/70 ring-offset-1")}><Chip p={x}>{x.v}</Chip></button>)}</div>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">{prices.filter((x) => isUsd(x.v) === usd && !x.an).map((x) => <button key={x.id} type="button" onClick={() => pick(x.v)} className={cn("cursor-pointer rounded-lg transition-transform hover:scale-[1.04]", x.v === value && "ring-2 ring-ink/70 ring-offset-1")}><Chip p={x}>{x.v}</Chip></button>)}</div>
     </>
   );
   const note = cur === "usd" ? `Đơn ${src} tính bằng đô la` : cur === "vnd" ? `Đơn ${src} tính bằng tiền Việt` : "Đơn tay: chọn tiền Việt hoặc đô";
