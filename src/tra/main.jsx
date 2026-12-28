@@ -362,13 +362,14 @@ function Dong({ x, t, f, now, mo, onDoi, moi, chonMo = false, daChon = false, on
     bamDau();
   };
   const dt = !!(x.qk && !x.qd && x.nhom === "run");     // (03/12) đơn tặng đối tác: thẻ nền xanh đậm (gradient) + nút tạm dừng/chạy lại
+  const iml = dt && LA_IML.test(String(x.ten || x.n));   // (28/12) đơn tặng IML: nền chuyển màu xanh dương, chữ + nút trắng
   const nutNgl = !!(x.qk && x.qd && x.nhom === "run");   // (18/12) đơn NGL gói DAY: thẻ thường + cùng nút tạm dừng/chạy lại (bản sáng)
   return (
-    <article style={dt ? DT_NEN : undefined} className={cn("relative min-w-0 overflow-hidden rounded-xl border bg-white transition-colors", chonMo && daChon && "ring-2 ring-brand ring-offset-1",
-      dt ? "border-[oklch(1_0_0/0.08)] shadow-[0_10px_24px_-14px_oklch(0.27_0.055_168/0.8)]" : mo ? "border-brand/50 shadow-[var(--shadow-card)]" : "border-line hover:border-ink-3/40")}>
+    <article style={iml ? IML_NEN : dt ? DT_NEN : undefined} className={cn("relative min-w-0 overflow-hidden rounded-xl border bg-white transition-colors", chonMo && daChon && "ring-2 ring-brand ring-offset-1",
+      iml ? "border-[oklch(1_0_0/0.2)] shadow-[0_10px_24px_-14px_oklch(0.42_0.11_240/0.8)]" : dt ? "border-[oklch(1_0_0/0.08)] shadow-[0_10px_24px_-14px_oklch(0.27_0.055_168/0.8)]" : mo ? "border-brand/50 shadow-[var(--shadow-card)]" : "border-line hover:border-ink-3/40")}>
       {dt && (
-        <div className={cn("flex items-center gap-1.5 pt-2.5 text-[11.5px] font-bold uppercase tracking-[0.06em] text-[oklch(0.84_0.14_85)]", "pl-3.5 pr-3.5")}>
-          <Co />{t.dt.lab}
+        <div className={cn("flex items-center gap-1.5 pt-2.5 text-[11.5px] font-bold uppercase tracking-[0.06em]", iml ? "text-[#fff]" : "text-[oklch(0.84_0.14_85)]", "pl-3.5 pr-3.5")}>
+          {!iml && <Co />}{t.dt.lab}
           <Pin className="ml-auto size-3.5 text-ink-3" aria-label={t.dt.pin} />
         </div>
       )}
@@ -377,7 +378,7 @@ function Dong({ x, t, f, now, mo, onDoi, moi, chonMo = false, daChon = false, on
         aria-expanded={chonMo ? undefined : mo} aria-pressed={chonMo ? daChon : undefined}
         className={cn("block w-full cursor-pointer select-text py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand", dt ? "px-3.5 pt-1" : "px-3.5")}>
         <div className="flex items-center gap-2">
-          {chonMo && (daChon ? <SquareCheck className={cn("size-[18px] shrink-0", dt ? "text-[oklch(0.84_0.14_85)]" : "text-brand")} aria-hidden="true" />
+          {chonMo && (daChon ? <SquareCheck className={cn("size-[18px] shrink-0", iml ? "text-[#fff]" : dt ? "text-[oklch(0.84_0.14_85)]" : "text-brand")} aria-hidden="true" />
             : <Square className="size-[18px] shrink-0 text-ink-3" aria-hidden="true" />)}
           {moi && <span className="shrink-0 rounded-md bg-brand px-1.5 py-px text-[10.5px] font-bold uppercase text-white">{t.neu}</span>}
           <span className={cn("min-w-0 flex-1 text-[14px] font-semibold leading-snug text-ink", mo ? "[overflow-wrap:anywhere]" : "truncate")} title={ten}>{ten}</span>
@@ -398,7 +399,7 @@ function Dong({ x, t, f, now, mo, onDoi, moi, chonMo = false, daChon = false, on
           {x.nhom !== "run" && x.tx > 0 && <span className="ml-auto shrink-0 text-ink-3">{f.dt(x.tx)}</span>}
         </div>
       </div>
-      {(dt || nutNgl) && <NutDoiTac x={x} t={t} f={f} now={now} sang={nutNgl} />}
+      {(dt || nutNgl) && <NutDoiTac x={x} t={t} f={f} now={now} sang={nutNgl} iml={iml} />}
       {mo && (
         <div className="border-t border-line-2 px-3.5 pb-3 pt-2.5 text-[13px]">
           {coTab && (
@@ -479,6 +480,20 @@ const DT_NEN = {
 const NUT_CHINH = "inline-flex h-9 min-w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[oklch(0.95_0.035_160)] px-3 text-[13px] font-semibold text-[oklch(0.3_0.06_168)] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[oklch(0.79_0.15_82)]";
 const NUT_PHU = "inline-flex h-9 min-w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[oklch(1_0_0/0.12)] px-3 text-[13px] font-semibold text-[oklch(0.97_0.015_160)] transition-colors hover:bg-[oklch(1_0_0/0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[oklch(0.79_0.15_82)]";
 
+// (28/12) đơn tặng IML: 1 nền chuyển màu xanh dương (tông xanh trời Uzbekistan), mọi chữ / thanh / nút màu trắng.
+const LA_IML = /^(?:GL\.|KICK\.?)?IML/i;
+const IML_NEN = {
+  background: "linear-gradient(150deg, oklch(0.42 0.11 245) 0%, oklch(0.49 0.115 236) 55%, oklch(0.55 0.11 225) 100%)",
+  "--color-ink": "#fff", "--color-ink-2": "oklch(0.97 0.015 230)", "--color-ink-3": "oklch(0.95 0.025 230)",
+  "--color-line": "oklch(1 0 0 / 0.24)", "--color-line-2": "oklch(1 0 0 / 0.18)", "--color-wash": "oklch(1 0 0 / 0.12)",
+  "--color-white": "oklch(1 0 0 / 0.14)", "--color-gold": "#fff", "--color-gold-deep": "#fff", "--color-gold-ink": "#fff",
+  "--color-run": "#fff", "--color-run-ink": "#fff", "--color-ok": "#fff", "--color-ok-ink": "#fff",
+  "--color-err-ink": "#fff", "--color-warn-ink": "#fff", "--color-wait-ink": "#fff",
+};
+const NUT_IML = "inline-flex h-9 min-w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fff] ";
+const NUT_IML_TRANG = NUT_IML + "bg-[#fff] text-[oklch(0.42_0.11_245)] hover:bg-[oklch(0.95_0.025_230)]";
+const NUT_IML_VIEN = NUT_IML + "text-[#fff] ring-1 ring-inset ring-[oklch(1_0_0/0.6)] hover:bg-[oklch(1_0_0/0.14)]";
+
 function Co() {   // lá cờ Bangladesh nhỏ (vẽ bằng CSS, không dùng emoji)
   return <span aria-hidden="true" className="relative inline-block h-[11px] w-4 shrink-0 rounded-[2px] bg-[#006a4e] ring-1 ring-[rgb(255_255_255/0.55)]"><span className="absolute left-[5px] top-[2.5px] size-1.5 rounded-full bg-[#f42a41]" /></span>;
 }
@@ -487,10 +502,10 @@ function Co() {   // lá cờ Bangladesh nhỏ (vẽ bằng CSS, không dùng em
 const NUT_CHINH_S = "inline-flex h-9 min-w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-brand px-3 text-[13px] font-semibold text-white transition-colors hover:bg-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 const NUT_PHU_S = "inline-flex h-9 min-w-[96px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3 text-[13px] font-semibold text-ink transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
-function NutDoiTac({ x, t, f, now, sang = false }) {
+function NutDoiTac({ x, t, f, now, sang = false, iml = false }) {
   const d = t.dt;
-  const NUT_C = sang ? NUT_CHINH_S : NUT_CHINH, NUT_P = sang ? NUT_PHU_S : NUT_PHU;
-  const NEN = sang ? "bg-wash" : "bg-[oklch(1_0_0/0.06)]";
+  const NUT_C = iml ? NUT_IML_TRANG : sang ? NUT_CHINH_S : NUT_CHINH, NUT_P = iml ? NUT_IML_TRANG : sang ? NUT_PHU_S : NUT_PHU;
+  const NEN = iml ? "bg-[oklch(0.3_0.09_245/0.22)]" : sang ? "bg-wash" : "bg-[oklch(1_0_0/0.06)]";
   const [xn, setXn] = useState(null);           // xác nhận mới nhất của máy
   const [cho, setCho] = useState(null);         // {l, n, at} đang chờ máy trả lời
   const [hoi, setHoi] = useState(false);        // đang hỏi lại trước khi Tạm dừng
@@ -564,7 +579,7 @@ function NutDoiTac({ x, t, f, now, sang = false }) {
   }
   const lai = () => gui(cho ? cho.l : xn && xn.s === "dung" ? "chay" : "dung");
   const Icon = st.icon;
-  const mau = { run: sang ? "text-ok-ink" : "text-[oklch(0.86_0.12_155)]", wait: "text-warn-ink", err: "text-err-ink", "": "text-ink-2" }[st.tone];
+  const mau = { run: sang || iml ? "text-ok-ink" : "text-[oklch(0.86_0.12_155)]", wait: "text-warn-ink", err: "text-err-ink", "": "text-ink-2" }[st.tone];
   const bam = (l) => (l === "dung" ? () => setHoi(true) : l === "chay" ? () => gui("chay") : lai);
 
   return (
@@ -573,7 +588,7 @@ function NutDoiTac({ x, t, f, now, sang = false }) {
         <div className={cn("rounded-lg px-3 py-2.5 text-[12.5px] leading-relaxed text-ink-2", NEN)}>
           {d.ask(gio7)}
           <div className="mt-2 flex justify-end gap-1.5">
-            <button type="button" onClick={() => setHoi(false)} className={cn(NUT_P, "min-w-20")}>{d.cancel}</button>
+            <button type="button" onClick={() => setHoi(false)} className={cn(iml ? NUT_IML_VIEN : NUT_P, "min-w-20")}>{d.cancel}</button>
             <button type="button" onClick={() => gui("dung")} className={NUT_C}><Pause className="size-3.5 fill-current" aria-hidden="true" />{d.pause}</button>
           </div>
         </div>
@@ -584,7 +599,7 @@ function NutDoiTac({ x, t, f, now, sang = false }) {
             <span className="min-w-0 leading-snug [overflow-wrap:anywhere]"><b className="font-semibold">{st.ten}</b>{st.luc && <span className="whitespace-nowrap text-ink-3"> · {st.luc}</span>}</span>
           </span>
           {nut && (nut.tat ? (
-            <button type="button" disabled className={cn("inline-flex h-9 min-w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold", sang ? "border border-line bg-white text-ink-3" : "bg-[oklch(1_0_0/0.06)] text-[oklch(0.8_0.04_165)]")}>
+            <button type="button" disabled className={cn("inline-flex h-9 min-w-[96px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold", iml ? "bg-[oklch(1_0_0/0.14)] text-[#fff]" : sang ? "border border-line bg-white text-ink-3" : "bg-[oklch(1_0_0/0.06)] text-[oklch(0.8_0.04_165)]")}>
               {nut.l === "chay" ? <Play className="size-3.5 fill-current" aria-hidden="true" /> : <Pause className="size-3.5 fill-current" aria-hidden="true" />}{nut.l === "chay" ? d.resume : d.pause}</button>
           ) : nut.l === "chay" ? (
             <button type="button" onClick={bam("chay")} className={NUT_C}><Play className="size-3.5 fill-current" aria-hidden="true" />{d.resume}</button>
