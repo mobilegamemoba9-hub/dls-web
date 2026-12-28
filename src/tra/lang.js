@@ -232,3 +232,35 @@ export const T_DT = {   // (03/12 tối) chữ gọn: bỏ "Ghim", bỏ "M15" tr
       net: "Yuborilmadi. Internetni tekshiring.", timeout: "Javob yo‘q. Qayta urining.", khac: "Xatolik. Bog‘laning." },
   },
 };
+
+// (28/12) nút GIA HẠN của đối tác NGL / IML. Bản BN / UZ do Claude dịch - nhờ đối tác xem lại.
+export const T_GH = {
+  en: {
+    nut: "Extend", d: (n) => `${n} ${n === 1 ? "day" : "days"}`, v: (n) => `${n}K gold`, chon: "Choose how much to add",
+    them: (n, tran, gia) => `Add ${n}${tran ? ` = ${tran} matches` : ""} · ${gia}`, tong: (n) => `Extended by ${n} so far`,
+    xn: "Confirm", huy: "Cancel", tai: "Loading…", cho: "Processing, usually 1-2 minutes", ok: (n) => `Extended: ${n}`,
+    loi: "Could not extend, not charged", chuaRo: "Being checked, please do not retry",
+    chuaNhan: "Our system has not received it, not charged. Try again in 10 minutes.", net: "Could not send, not charged. Try again.",
+  },
+  vi: {
+    nut: "Gia hạn", d: (n) => `${n} ngày`, v: (n) => `${n}K vàng`, chon: "Chọn mức muốn thêm",
+    them: (n, tran, gia) => `Thêm ${n}${tran ? ` = ${tran} trận` : ""} · ${gia}`, tong: (n) => `Đã gia hạn thêm ${n}`,
+    xn: "Xác nhận", huy: "Hủy", tai: "Đang tải…", cho: "Đang xử lý, thường mất 1-2 phút", ok: (n) => `Đã gia hạn: ${n}`,
+    loi: "Chưa gia hạn được, chưa tính tiền", chuaRo: "Đang kiểm tra, vui lòng không bấm lại",
+    chuaNhan: "Hệ thống chưa nhận, chưa tính tiền. 10 phút nữa hãy thử lại.", net: "Không gửi được, chưa tính tiền. Bấm lại nhé.",
+  },
+  bn: {
+    nut: "মেয়াদ বাড়ান", d: (n) => `${n} দিন`, v: (n) => `${n}K গোল্ড`, chon: "কতটা যোগ করবেন বেছে নিন",
+    them: (n, tran, gia) => `${n} যোগ${tran ? ` = ${tran} ম্যাচ` : ""} · ${gia}`, tong: (n) => `এ পর্যন্ত ${n} বাড়ানো হয়েছে`,
+    xn: "নিশ্চিত করুন", huy: "বাতিল", tai: "লোড হচ্ছে…", cho: "প্রক্রিয়া চলছে, সাধারণত 1-2 মিনিট লাগে", ok: (n) => `বাড়ানো হয়েছে: ${n}`,
+    loi: "বাড়ানো যায়নি, টাকা ধরা হয়নি", chuaRo: "যাচাই চলছে, আবার চাপবেন না",
+    chuaNhan: "সিস্টেম এখনও অনুরোধ পায়নি, টাকা ধরা হয়নি। 10 মিনিট পরে আবার চেষ্টা করুন।", net: "পাঠানো যায়নি, টাকা ধরা হয়নি। আবার চেষ্টা করুন।",
+  },
+  uz: {
+    nut: "Uzaytirish", d: (n) => `${n} kun`, v: (n) => `${n}K oltin`, chon: "Qancha qo‘shishni tanlang",
+    them: (n, tran, gia) => `${n} qo‘shish${tran ? ` = ${tran} o‘yin` : ""} · ${gia}`, tong: (n) => `Hozirgacha ${n} uzaytirildi`,
+    xn: "Tasdiqlash", huy: "Bekor", tai: "Yuklanmoqda…", cho: "Bajarilmoqda, odatda 1-2 daqiqa", ok: (n) => `Uzaytirildi: ${n}`,
+    loi: "Uzaytirilmadi, pul hisoblanmadi", chuaRo: "Tekshirilmoqda, qayta bosmang",
+    chuaNhan: "Tizim hali qabul qilmadi, pul hisoblanmadi. 10 daqiqadan keyin qayta urining.", net: "Yuborilmadi, pul hisoblanmadi. Qayta urining.",
+  },
+};

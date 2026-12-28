@@ -10,7 +10,8 @@ import { RefreshCw, Search, X, ChevronDown, Copy, Check, Pause, Play, CircleChec
 import "../index.css";
 import { cn, GoldBar, Coin, Gem } from "../ui.jsx";
 import { firebaseConfig } from "../firebase-config.js";
-import { T, T_DAY, T_DT, NUT, TEN_NN } from "./lang.js";
+import { T, T_DAY, T_DT, T_GH, NUT, TEN_NN } from "./lang.js";
+import { GiaHan } from "./GiaHan.jsx";
 
 const KHOA_RE = /^[a-z2-9]{20,40}$/;
 const AUTO_MS = 5 * 60 * 1000;
@@ -116,7 +117,7 @@ function App() {
   const [now, setNow] = useState(Date.now());
   const [langPick, setLangPick] = useState(() => lsGet("tra:lang"));
   const lang = NGON_NGU.includes(langPick) ? langPick : data && NGON_NGU.includes(data.l) ? data.l : (navigator.language || "").toLowerCase().startsWith("vi") ? "vi" : "en";
-  const t = useMemo(() => ({ ...T[lang], ...T_DAY[lang], dt: T_DT[lang] }), [lang]);       // (03/12) + chữ gói DAY / thắng thua / khách đăng nhập / thẻ đối tác
+  const t = useMemo(() => ({ ...T[lang], ...T_DAY[lang], dt: T_DT[lang], gh: T_GH[lang] }), [lang]);       // (03/12) + chữ gói DAY / thắng thua / khách đăng nhập / thẻ đối tác
   const f = useFmt(lang);
   const [q, setQ] = useState("");
   const [loc, setLoc] = useState("all");
@@ -276,7 +277,7 @@ function App() {
               : !loc2.length ? <Thong t={t.none} tone="off" nho />
               : ["run", "done", "stop"].filter((g) => nhom[g].length).map((g) => (
                 <Nhom key={g} g={g} ten={t.sec[g]} n={nhom[g].length} moi={nhom[g].filter((x) => moi.has(x.id)).length} t={t} f={f} mo={moThat(g)} onDoi={() => doiMo(g)}>
-                  {nhom[g].map((x) => <Dong key={x.id} x={x} t={t} f={f} now={now} mo={moDon.has(x.id)} onDoi={() => doiDon(x.id)} moi={moi.has(x.id)}
+                  {nhom[g].map((x) => <Dong gia={data && data.gia} key={x.id} x={x} t={t} f={f} now={now} mo={moDon.has(x.id)} onDoi={() => doiDon(x.id)} moi={moi.has(x.id)}
                     chonMo={chonMo && coNut(x)} daChon={chonSet.has(x.id)} onChon={() => doiChon(x.id)} />)}
                 </Nhom>
               ))}
@@ -339,7 +340,7 @@ function Nhom({ g, ten, n, moi, t, f, mo, onDoi, children }) {
   );
 }
 
-function Dong({ x, t, f, now, mo, onDoi, moi, chonMo = false, daChon = false, onChon }) {
+function Dong({ x, gia, t, f, now, mo, onDoi, moi, chonMo = false, daChon = false, onChon }) {
   const tone = TONE_S[x.s];
   const coVang = x.tg > 0 && x.s !== "noi" && !x.cs;
   const coNgay = !x.tg && +x.td > 0 && x.s !== "noi";
@@ -400,6 +401,7 @@ function Dong({ x, t, f, now, mo, onDoi, moi, chonMo = false, daChon = false, on
         </div>
       </div>
       {(dt || nutNgl) && <NutDoiTac x={x} t={t} f={f} now={now} sang={nutNgl} iml={iml} />}
+      {x.gk && x.nhom === "run" && gia && gia[x.gl] && <GiaHan key={x.gk} x={x} gia={gia} t={t.gh} f={f} now={now} />}
       {mo && (
         <div className="border-t border-line-2 px-3.5 pb-3 pt-2.5 text-[13px]">
           {coTab && (
