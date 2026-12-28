@@ -4,6 +4,7 @@ import { Plus, Search, ArrowDownToLine, X, ChevronDown, Upload, FileUp, Check, C
 import { Badge, CopyBtn, Button, Segmented, GoldBar, Coin, DpIcon, DateBtn, cn } from "../ui.jsx";
 import { isUsd, fmt, curOf, tinhHan, ngayTheoGoi } from "../data.js";
 import { ymd, KT_TEXT, KT_NGAN, hang, cmpTrongNgay } from "../store.js";
+import { congHan, themTxt } from "../gia_han.js";
 import { docSheet, keHoachNhap } from "../nhap.js";
 import { readWeb } from "../firebase.js";
 
@@ -82,7 +83,7 @@ const BUOC = 40;   // (16/12) vẽ dần 40 đơn mỗi lần, lướt gần cu�
 export default function Don({ orders: raw, prices: rawPrices, onSave, ready, reporting }) {
   const prices = useSameJson(rawPrices);
   const orders = useStable(() => raw.map((o) => {
-    const h = hanTay(o, congSan(o, tinhHan(o, prices)));
+    const h = hanTay(o, congSan(o, congHan(o, tinhHan(o, prices), prices)));
     if (o.st === "dung") return { ...o, ...h, left: "Đã dừng", ls: "none" };
     if (o.st === "noi" || o.st === "kiem") return { ...o, ...h, left: STATUS[o.st].l, ls: o.st === "kiem" ? "late" : "none" };
     return { ...o, ...h };
@@ -244,12 +245,28 @@ export default function Don({ orders: raw, prices: rawPrices, onSave, ready, rep
   );
 }
 
+/* (28/12) các lần đối tác tự gia hạn đơn này: bấm giá để sửa, thùng rác (bấm 2 lần) để bỏ khoản tiền */
+function GiaHan({ x, prices, update }) {
+  if (!x.gh || !x.gh.length) return null;
+  return (
+    <ul className="mt-1.5 space-y-1">
+      {x.gh.map((g) => (
+        <li key={g.id} className="flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-ink-2 tnum">
+          <span className="whitespace-nowrap">Gia hạn {ddmm(g.day)}: {themTxt(g)}</span>
+          <PricePicker value={g.rev} cur={curOf(x.kenh)} src={x.kenh} prices={prices} onPick={(v) => update(g.id, { rev: v })} />
+          <DelBtn x={{ id: g.id, name: `${x.name} (gia hạn ${ddmm(g.day)})` }} update={update} title="Bỏ khoản tiền gia hạn này (không trừ lại gói trên máy). Bấm 2 lần." />
+        </li>
+      ))}
+    </ul>
+  );
+}
 const Row = memo(function Row({ x, prices, update, flash, rowRef }) {
   return (
     <tr ref={rowRef} className={cn("transition-colors hover:bg-wash/50 [content-visibility:auto] [contain-intrinsic-size:auto_64px]", flash && "bg-gold-soft/70")}>
       <td className="py-2.5 pr-2 pl-5">
         <div className="flex items-center"><span className="max-w-[260px] truncate font-medium" title={x.name}>{x.name}</span><CopyBtn text={x.name} className="size-7" /></div>
         <div className="mt-0.5 flex items-center gap-2"><Src s={x.src} /><Where x={x} /></div>
+        <GiaHan x={x} prices={prices} update={update} />
       </td>
       <td className="px-2.5"><Progress x={x} /></td>
       <td className="px-2.5 tnum whitespace-nowrap font-medium"><DueCell x={x} prices={prices} update={update} /></td>
@@ -268,6 +285,7 @@ const CardRow = memo(function CardRow({ x, prices, update, flash, rowRef }) {
         {!x.note && !moNote && <button type="button" onClick={() => setMoNote(true)} aria-label={`Thêm ghi chú đơn ${x.name}`} title="Thêm ghi chú" className="-mt-1 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-3 hover:bg-wash hover:text-ink"><StickyNote className="size-4" /></button>}
         <span className="-mt-0.5 -mr-1 inline-flex h-7 items-center"><DelBtn x={x} update={update} /></span></div>
       <div className="mt-1 flex flex-wrap items-center gap-1.5"><Src s={x.src} /><Where x={x} /></div>
+      <GiaHan x={x} prices={prices} update={update} />
       {/* (05/12) tình trạng cùng hàng với số vàng / số trận */}
       <div className="mt-2"><Progress x={x} wide phai={<span className="flex items-center gap-1.5"><QuickXong x={x} update={update} /><StatusPick x={x} update={update} /></span>} /></div>
       {/* (05/12) gọn cho điện thoại: hạn · còn lại · giá chung 1 hàng (trước là ô xám 2 cột + hàng "Doanh thu" riêng) */}
@@ -286,14 +304,14 @@ const canXong = (x) => x.st === "cay" && !x.live && !x.xoa;
 const canGia = (x) => !x.rev && !x.xoa && x.st !== "ban";       // acc bị khóa: không cần nhập giá
 
 /* xóa dòng (đơn test...): bấm 2 lần. Chỉ ẩn trên web (sua/<id>/xoa), không đụng dữ liệu máy; khôi phục ở bộ lọc "Đã xóa" */
-function DelBtn({ x, update }) {
+function DelBtn({ x, update, title = "Xóa dòng đơn này khỏi web (đơn test, đơn nhầm). Bấm 2 lần." }) {
   const [ok, setOk] = useState(false);
   if (x.xoa) return (
     <button type="button" onClick={() => update(x.id, { xoa: "", ...(x.stBo ? { st: "" } : {}) })} className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border border-line bg-white px-2 text-[12px] font-semibold whitespace-nowrap text-ink-2 hover:bg-wash"><RotateCcw className="size-3.5" />Khôi phục</button>
   );
   return (
     <button type="button" onClick={() => { if (!ok) { setOk(true); return; } setOk(false); update(x.id, { xoa: 1 }); }} onBlur={() => setOk(false)}
-      aria-label={`Xóa đơn ${x.name}`} title="Xóa dòng đơn này khỏi web (đơn test, đơn nhầm). Bấm 2 lần."
+      aria-label={`Xóa đơn ${x.name}`} title={title}
       className={cn("inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full px-1.5 text-[12px] font-semibold whitespace-nowrap", ok ? "bg-err text-white" : "text-ink-3 hover:bg-err-soft hover:text-err-ink")}>
       <Trash2 className="size-3.5" />{ok && "Bấm lần nữa để xóa"}
     </button>

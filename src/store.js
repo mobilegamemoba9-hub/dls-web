@@ -5,6 +5,7 @@
 // TIẾT KIỆM LƯỢT TẢI: mỗi lần làm mới chỉ đọc /web/may + /web/nha + /web/ver (vài KB). Nhánh khác chỉ đọc lại khi mã băm/giờ sửa ĐỔI;
 // bản đã đọc lưu trong trình duyệt (localStorage) nên mở lại trang không phải tải lại 2.000 đơn cũ.
 import { readWeb, writeWeb } from "./firebase.js";
+import { ganGiaHan } from "./gia_han.js";
 
 const LS = "web3:";
 const lsGet = (k) => { try { const v = localStorage.getItem(LS + k); return v ? JSON.parse(v) : null; } catch { return null; } };
@@ -27,7 +28,7 @@ async function byHash(k, path, h) {
   return d;
 }
 
-const WEB_NHANH = ["sua", "gia", "cfg", "don_tay", "don_cu", "cong_no"];
+const WEB_NHANH = ["sua", "gia", "cfg", "don_tay", "don_cu", "cong_no", "gia_han"];
 
 // -> { may, nha, so, cb, don: {ngày: {o..}}, web: {sua, gia, cfg, don_tay, don_cu, cong_no}, at }
 export async function loadAll() {
@@ -209,6 +210,7 @@ export function buildOrders(data, live) {
     const day = /^\d{4}-\d{2}-\d{2}/.test(t.bd || "") ? t.bd.slice(0, 10) : ymd(Date.now());
     finish({ id: idMay(t.name), from: "may", auto: true, name: t.name, src: srcFromName(t.name), m: m.code, tab: t.i, day, start: dmy(day), g: 0, tg: 0, st: "cay" });
   }
+  ganGiaHan(out, data && data.web && data.web.gia_han, sua);     // (28/12) o.gh = các lần đối tác tự gia hạn
   return out.sort((a, b) => (a.day === b.day ? cmpTrongNgay(a, b) : a.day < b.day ? -1 : 1));
 }
 // (11/11) + gói khách VN tạo tay trên Xeon: <tên khách hoặc mã VNxxxx>.<gói>.<dd/mm>(<hhmm>) M<máy>, vd "minhhoang.70K.10/11(2301) M10", "VN2072.9NGAY.10/11(2301) M10".

@@ -4,6 +4,7 @@ import { Plus, Trash2, ClipboardCopy, Check, ChevronDown, CircleCheck } from "lu
 import { Card, CardHead, Badge, Button, Segmented, CountUp, useReducedMotion, DateBtn, cn } from "../ui.jsx";
 import { isUsd, inkOn, fmt } from "../data.js";
 import { money as tien, ymd } from "../store.js";
+import { khoanTien, tongTien, trongKy, tenKhoan, demKhoan, demTxt } from "../gia_han.js";
 import { Chip } from "./Don.jsx";
 
 const SERIES = [
@@ -11,25 +12,14 @@ const SERIES = [
   { k: "iml", l: "IML", c: "var(--color-s-iml)", note: "Ismoilov, tiền Việt" },
   { k: "vn", l: "Khách VN", c: "var(--color-s-vn)", note: "tiền Việt" },
 ];
-const KEY = { NGL: "ngl", IML: "iml", "Khách VN": "vn" };
 // (09/11) màu đối tác đổi được: /web/cfg/mau/<ngl|iml|vn> = "#rrggbb" (main.jsx gắn vào biến màu --color-s-*)
 export const MAU_GOC = { ngl: "#4759B7", iml: "#00A19D", vn: "#EAB02F" };
 const tr = (n) => (n >= 10 ? n.toFixed(1) : n.toFixed(2)).replace(".", ",").replace(/,?0+$/, (m) => (m.startsWith(",") ? "" : m));
 const usdTxt = (n) => String(+n.toFixed(2)).replace(".", ",");
 
 // cộng doanh thu theo tháng / ngày từ giá bạn nhập ở trang Đơn
-function useSums(orders, rate) {
-  return useMemo(() => {
-    const m = {}, d = {};
-    const add = (box, key, x) => {
-      const r = (box[key] ??= { ngl: 0, iml: 0, vn: 0, usd: 0, n: 0 });
-      const t = tien(x.rev);
-      r[KEY[x.kenh] || "vn"] += (t.vnd + t.usd * rate) / 1e6;
-      r.usd += t.usd; r.n++;
-    };
-    for (const x of orders) if (x.rev && !x.xoa) { add(m, x.day.slice(0, 7), x); add(d, x.day, x); }
-    return { m, d };
-  }, [orders, rate]);
+function useSums(khoan, rate) {
+  return useMemo(() => tongTien(khoan, rate), [khoan, rate]);
 }
 
 export default function DoanhThu({ rate, setRate, prices, setPrices, orders = [], data, onSave }) {
@@ -37,7 +27,9 @@ export default function DoanhThu({ rate, setRate, prices, setPrices, orders = []
   const [mode, setMode] = useState("month");
   const [rateTxt, setRateTxt] = useState(fmt(rate));
   useEffect(() => setRateTxt(fmt(rate)), [rate]);
-  const sums = useSums(orders, rate);
+  const web = (data && data.web) || {};
+  const khoan = useMemo(() => khoanTien(orders, web.gia_han, web.sua), [orders, web.gia_han, web.sua]);   // (28/12) đơn + các lần gia hạn
+  const sums = useSums(khoan, rate);
   const months = Object.keys(sums.m).sort();
   const [mon, setMon] = useState("");
   const cur = mon && months.includes(mon) ? mon : months.at(-1) || ymd(Date.now()).slice(0, 7);
@@ -45,7 +37,7 @@ export default function DoanhThu({ rate, setRate, prices, setPrices, orders = []
   const dData = useMemo(() => {
     const [y, mo] = cur.split("-").map(Number);
     const n = new Date(y, mo, 0).getDate();
-    return Array.from({ length: n }, (_, i) => { const k = `${cur}-${String(i + 1).padStart(2, "0")}`; return { x: String(i + 1), key: k, ...(sums.d[k] || { ngl: 0, iml: 0, vn: 0, usd: 0, n: 0 }) }; });
+    return Array.from({ length: n }, (_, i) => { const k = `${cur}-${String(i + 1).padStart(2, "0")}`; return { x: String(i + 1), key: k, ...(sums.d[k] || { ngl: 0, iml: 0, vn: 0, usd: 0, n: 0, gh: 0 }) }; });
   }, [cur, sums]);
   const data0 = mode === "month" ? mData : dData;
   const total = (r) => (r ? r.ngl + r.iml + r.vn : 0);
@@ -85,7 +77,7 @@ export default function DoanhThu({ rate, setRate, prices, setPrices, orders = []
               <span className="text-[32px] leading-none font-bold tracking-[-0.025em] text-ink"><CountUp to={total(last)} format={(n) => tr(n)} /></span>
               <span className="text-[15px] font-semibold text-ink-2">triệu</span>
             </div>
-            <div className="mt-1.5 text-[13px] text-ink-2 tnum">{last && last.usd > 0 ? `gồm ${usdTxt(last.usd)}$ · ` : ""}{last ? `${fmt(last.n)} đơn có giá` : ""}{prev && total(prev) > 0 ? (() => { const d = Math.round((total(last) / total(prev) - 1) * 100); return ` · ${d < 0 ? `giảm ${-d}%` : `tăng ${d}%`} so với T${+prev.key.slice(5)}`; })() : ""} · {months.length} tháng: {tr(sumAll)} triệu</div>
+            <div className="mt-1.5 text-[13px] text-ink-2 tnum">{last && last.usd > 0 ? `gồm ${usdTxt(last.usd)}$ · ` : ""}{last ? `${demTxt(fmt(last.n), last.gh)} có giá` : ""}{prev && total(prev) > 0 ? (() => { const d = Math.round((total(last) / total(prev) - 1) * 100); return ` · ${d < 0 ? `giảm ${-d}%` : `tăng ${d}%`} so với T${+prev.key.slice(5)}`; })() : ""} · {months.length} tháng: {tr(sumAll)} triệu</div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {months.length > 1 && (
@@ -124,9 +116,9 @@ export default function DoanhThu({ rate, setRate, prices, setPrices, orders = []
         </>)}
       </Card>
 
-      <DebtSection rate={rate} orders={orders} congNo={(data && data.web && data.web.cong_no) || {}} onSave={onSave} />
+      <DebtSection rate={rate} khoan={khoan} congNo={(data && data.web && data.web.cong_no) || {}} onSave={onSave} />
 
-      <DayCard orders={orders} rate={rate} />
+      <DayCard khoan={khoan} rate={rate} />
 
       <PriceList prices={prices} setPrices={setPrices} />
     </div>
@@ -144,7 +136,7 @@ function Tip({ active, payload, label, mode, mon }) {
       ))}
       <div className="mt-1.5 flex justify-between border-t border-ink/10 pt-1.5 font-semibold"><span>Tổng</span><span className="tnum">{tr(t)} tr</span></div>
       {r.usd > 0 && <div className="mt-0.5 text-[12px] text-ink-3 tnum">gồm {usdTxt(r.usd)}$</div>}
-      <div className="mt-0.5 text-[12px] text-ink-3 tnum">{r.n} đơn có giá</div>
+      <div className="mt-0.5 text-[12px] text-ink-3 tnum">{demTxt(r.n, r.gh)} có giá</div>
     </div>
   );
 }
@@ -242,40 +234,41 @@ const DOI_TAC = [{ k: "ngl", n: "Nextgen DLS", kenh: "NGL", cur: "usd" }, { k: "
 const d2 = (d) => (d ? d.split("-").reverse().join("/") : "");
 const addDay = (d, n) => { const t = new Date(d + "T00:00:00"); t.setDate(t.getDate() + n); return ymd(t.getTime()); };
 
-function DebtSection({ rate, orders, congNo, onSave }) {
+function DebtSection({ rate, khoan, congNo, onSave }) {
   return (
     <section aria-labelledby="cn-h" className="space-y-3">
       <div>
         <h2 id="cn-h" className="text-[19px] font-bold tracking-[-0.01em]">Công nợ đối tác</h2>
         <p className="mt-1 max-w-[70ch] text-[13.5px] text-ink-2">Tính theo <b>kỳ</b>: từ ngày bắt đầu kỳ đến ngày bạn chọn (mặc định hôm nay). Đối tác trả tới ngày nào thì chọn <b>đến</b> ngày đó rồi bấm <b>Đánh dấu đã thanh toán</b>: chỉ các đơn trong kỳ đó được đóng, kỳ mới bắt đầu từ ngày hôm sau.</p>
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">{DOI_TAC.map((d) => <DebtCard key={d.k} d={d} rate={rate} orders={orders} cn={congNo[d.k] || {}} onSave={onSave} />)}</div>
+      <div className="grid gap-6 lg:grid-cols-2">{DOI_TAC.map((d) => <DebtCard key={d.k} d={d} rate={rate} khoan={khoan} cn={congNo[d.k] || {}} onSave={onSave} />)}</div>
     </section>
   );
 }
-function DebtCard({ d, rate, orders, cn, onSave }) {
+function DebtCard({ d, rate, khoan, cn, onSave }) {
   const today = ymd(Date.now());
   const from = cn.tu || addDay(today, -6);
   const [denTay, setDenTay] = useState("");                     // (09/11) ngày cuối kỳ chọn tay (trống = hôm nay)
   const den = denTay && denTay >= from && denTay <= today ? denTay : today;
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const inKy = orders.filter((x) => !x.xoa && x.kenh === d.kenh && x.src !== "Tay" && x.day >= from && x.day <= den);
-  const sau = den < today ? orders.filter((x) => !x.xoa && x.kenh === d.kenh && x.src !== "Tay" && x.rev && x.day > den).length : 0;
-  const priced = inKy.filter((x) => x.rev).map((x) => { const t = tien(x.rev); return [x.name, d.cur === "usd" ? t.usd + t.vnd / rate : t.vnd + t.usd * rate]; });
+  const inKy = trongKy(khoan, d.kenh, from, den);
+  const sau = den < today ? trongKy(khoan, d.kenh, addDay(den, 1), "9999").filter((x) => x.rev) : [];
+  const coGia = inKy.filter((x) => x.rev);
+  const priced = coGia.map((x) => { const t = tien(x.rev); return [x, d.cur === "usd" ? t.usd + t.vnd / rate : t.vnd + t.usd * rate]; });
   const miss = inKy.filter((x) => !x.rev && x.st !== "ban").length;
   const total = priced.reduce((a, [, v]) => a + v, 0);
   const hist = Object.entries(cn.ls || {}).map(([id, h]) => ({ id, ...h })).sort((a, b) => (a.den < b.den ? 1 : -1));
   const text = [
     `${d.n} - orders ${d2(from)} to ${d2(den)}`,
-    ...priced.map(([n, v], i) => `${i + 1}. ${n}  ${moneyEn(d.cur, v)}`),
-    `Total: ${priced.length} orders = ${moneyEn(d.cur, total)}`,
+    ...priced.map(([x, v], i) => `${i + 1}. ${tenKhoan(x, true)}  ${moneyEn(d.cur, v)}`),
+    `Total: ${demKhoan(coGia, true)} = ${moneyEn(d.cur, total)}`,
   ].join("\n");
   const markPaid = async () => {
     if (!confirm) { setConfirm(true); return; }
     setBusy(true);
     try {
-      await onSave({ [`cong_no/${d.k}/ls/k${Date.now()}`]: { tu: from, den, n: priced.length, amt: +total.toFixed(2), paid: today }, [`cong_no/${d.k}/tu`]: addDay(den, 1) });
+      await onSave({ [`cong_no/${d.k}/ls/k${Date.now()}`]: { tu: from, den, n: coGia.filter((x) => !x.laGh).length, ...(coGia.some((x) => x.laGh) ? { gh: coGia.filter((x) => x.laGh).length } : {}), amt: +total.toFixed(2), paid: today }, [`cong_no/${d.k}/tu`]: addDay(den, 1) });
       setConfirm(false); setDenTay("");
     } catch { /* lỗi đã hiện ở đầu trang */ } finally { setBusy(false); }
   };
@@ -291,7 +284,7 @@ function DebtCard({ d, rate, orders, cn, onSave }) {
             <DateBtn value={den} min={from} max={today} onChange={(e) => setDenTay(e.target.value === today ? "" : e.target.value)} label={`Ngày cuối kỳ ${d.n}`} className={den < today ? "border-brand text-ink" : "text-ink-2"} />
             {den < today && <button type="button" onClick={() => setDenTay("")} className="cursor-pointer text-[12.5px] font-medium text-brand-ink hover:underline">về hôm nay</button>}
             · {d.cur === "usd" ? "tính bằng đô" : "tính bằng tiền Việt"}</p>
-          {sau > 0 && <p className="mt-0.5 text-[12px] text-ink-2">{sau} đơn có giá sau ngày {d2(den).slice(0, 5)} để sang kỳ sau.</p>}
+          {sau.length > 0 && <p className="mt-0.5 text-[12px] text-ink-2">{demKhoan(sau)} có giá sau ngày {d2(den).slice(0, 5)} để sang kỳ sau.</p>}
           {!cn.tu && <p className="mt-0.5 text-[12px] text-warn-ink">Chưa đặt ngày bắt đầu kỳ: đang tạm tính 7 ngày gần nhất. Chọn đúng ngày sau lần đối tác trả gần nhất.</p>}
         </div>
         {priced.length ? <Badge tone="warn" dot>Chưa thanh toán</Badge> : <Badge tone="ok" dot>Không nợ</Badge>}
@@ -299,12 +292,12 @@ function DebtCard({ d, rate, orders, cn, onSave }) {
       <div className="px-5 pt-3">
         <div className="text-[12.5px] text-ink-3">Phải thu {d2(from).slice(0, 5)} → {d2(den).slice(0, 5)}</div>
         <div className="flex flex-wrap items-baseline gap-x-2"><span className="tnum text-[28px] leading-tight font-bold tracking-[-0.02em] text-gold-ink">{money(d.cur, total)}</span>
-          <span className="tnum text-[13px] text-ink-2">{priced.length} đơn{d.cur === "usd" && total > 0 && <> · ≈ {fmt(Math.round(total * rate))}đ</>}</span></div>
+          <span className="tnum text-[13px] text-ink-2">{demKhoan(coGia)}{d.cur === "usd" && total > 0 && <> · ≈ {fmt(Math.round(total * rate))}đ</>}</span></div>
         {miss > 0 && <p className="mt-1 text-[12.5px] text-warn-ink">{miss} đơn trong kỳ chưa nhập giá, chưa tính.</p>}
       </div>
       {priced.length > 0 && (
         <ul className="mx-5 mt-3 max-h-[260px] divide-y divide-line-2 overflow-y-auto rounded-xl border border-line-2">
-          {priced.map(([n, v], i) => <li key={n + i} className="flex items-center justify-between gap-3 px-3 py-1.5 text-[13px]"><span className="truncate">{n}</span><span className="tnum font-semibold">{money(d.cur, v)}</span></li>)}
+          {priced.map(([x, v]) => <li key={x.id} className="flex items-center justify-between gap-3 px-3 py-1.5 text-[13px]"><span className={x.laGh ? "min-w-0 break-words" : "truncate"}>{tenKhoan(x)}</span><span className="tnum font-semibold">{money(d.cur, v)}</span></li>)}
         </ul>
       )}
       <div className="space-y-2 px-5 pt-4">
@@ -322,7 +315,7 @@ function DebtCard({ d, rate, orders, cn, onSave }) {
           {hist.map((h) => (
             <li key={h.id} className="flex flex-wrap items-center gap-x-2 tnum">
               <Badge tone="ok" className="px-2 py-0 text-[11.5px]">Đã trả {d2(h.paid).slice(0, 5)}</Badge>
-              <span className="text-ink-2">{d2(h.tu).slice(0, 5)} → {d2(h.den).slice(0, 5)}</span><span className="text-ink-3">· {h.n} đơn</span>
+              <span className="text-ink-2">{d2(h.tu).slice(0, 5)} → {d2(h.den).slice(0, 5)}</span><span className="text-ink-3">· {demTxt(h.n, h.gh)}</span>
               <span className="ml-auto font-semibold">{money(d.cur, +h.amt || 0)}</span>
             </li>
           ))}
@@ -333,16 +326,16 @@ function DebtCard({ d, rate, orders, cn, onSave }) {
 }
 
 /* ---------- tiền đối tác 1 ngày (để bạn tự xem) ---------- */
-function DayCard({ orders, rate }) {
+function DayCard({ khoan, rate }) {
   const [day, setDay] = useState(ymd(Date.now()));
   const rows = [{ n: "Nextgen DLS", kenh: "NGL", cur: "usd" }, { n: "Ismoilov", kenh: "IML", cur: "vnd" }, { n: "Khách Việt Nam", kenh: "Khách VN", cur: "vnd" }].map((p) => {
-    const os = orders.filter((x) => !x.xoa && x.day === day && x.kenh === p.kenh);
+    const os = khoan.filter((x) => !x.xoa && x.day === day && x.kenh === p.kenh);
     const s = os.reduce((a, x) => { const t = tien(x.rev); a.usd += t.usd; a.vnd += t.vnd; return a; }, { usd: 0, vnd: 0 });
     const miss = os.filter((x) => !x.rev && x.st !== "ban").length;
     const v = p.cur === "usd" ? `${usdTxt(s.usd)}$` + (s.vnd ? ` + ${fmt(s.vnd)}đ` : "") : `${fmt(s.vnd)}đ` + (s.usd ? ` + ${usdTxt(s.usd)}$` : "");
     const vnd = p.cur === "usd" && s.usd ? `${fmt(Math.round(s.usd * rate + s.vnd))}đ` : "";
-    const names = os.map((x) => x.name.split(".")[0]);
-    return { ...p, v, vnd, s: os.length ? `${os.length} đơn${p.kenh !== "Khách VN" && names.length ? ` ${names[0]}${names.length > 1 ? " → " + names.at(-1) : ""}` : ""}` : "Không có đơn", warn: miss ? `${miss} đơn chưa nhập giá` : "" };
+    const names = os.filter((x) => !x.laGh).map((x) => x.name.split(".")[0]);
+    return { ...p, v, vnd, s: os.length ? `${demKhoan(os)}${p.kenh !== "Khách VN" && names.length ? ` ${names[0]}${names.length > 1 ? " → " + names.at(-1) : ""}` : ""}` : "Không có đơn", warn: miss ? `${miss} đơn chưa nhập giá` : "" };
   });
   const text = [`Tiền đối tác ngày ${d2(day)}`, ...rows.map((p) => `- ${p.n}: ${p.v}${p.vnd ? ` (= ${p.vnd})` : ""}, ${p.s}${p.warn ? `, ${p.warn}` : ""}`)].join("\n");
   return (
