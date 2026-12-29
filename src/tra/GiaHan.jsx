@@ -35,7 +35,7 @@ export function GiaHan({ x, gia, t, f, now }) {
       const v = (await r.json()) || {};
       setXn(v);
       const c = choRef.current;
-      if (c && v.n === c.n && (v.s === "ok" || v.s === "loi")) { setCho(null); setBao({ s: v.s, so: c.so }); }
+      if (c && v.n === c.n && (v.s === "ok" || v.s === "loi")) { setCho(null); setBao({ s: v.s, so: c.so, k: v.k }); }
     } catch { /* lần sau đọc lại */ }
   }, [gk, setCho]);
 
@@ -71,7 +71,7 @@ export function GiaHan({ x, gia, t, f, now }) {
   if (chuaRo) st = { mau: "text-warn-ink", I: TriangleAlert, chu: t.chuaRo };
   else if (cho && !nhan && tuoi > CHUA_NHAN_MS && !(xn && xn.s === "gui")) st = { mau: "text-warn-ink", I: TriangleAlert, chu: t.chuaNhan };
   else if (dangLam) st = { mau: "text-warn-ink", I: LoaderCircle, quay: true, chu: t.cho };
-  else if (bao) st = bao.s === "ok" ? { mau: "text-ok-ink", I: CircleCheck, chu: t.ok(luong(bao.so)) } : { mau: "text-err-ink", I: TriangleAlert, chu: bao.s === "net" ? t.net : t.loi };
+  else if (bao) st = bao.s === "ok" ? { mau: "text-ok-ink", I: CircleCheck, chu: t.ok(luong(bao.so)) } : { mau: "text-err-ink", I: TriangleAlert, chu: bao.s === "net" ? t.net : bao.k === "qua_lan" ? t.quaLan : t.loi };
   else if (+x.gt > 0) st = { mau: "text-ink-3", chu: t.tong(luong(x.gt)) };
   const khoa = dangLam || chuaRo;
   return (
