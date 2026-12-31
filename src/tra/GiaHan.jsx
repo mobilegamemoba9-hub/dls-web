@@ -17,11 +17,17 @@ const ghiNho = (gk, v) => { try { if (v) localStorage.setItem(NHO(gk), JSON.stri
 const NUT = "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-default disabled:opacity-50";
 const PHU = "border border-line bg-white text-ink hover:bg-wash";
 const CHINH = "bg-brand text-white hover:bg-brand-ink";
+/* (31/12) đơn ngày: đối tác tự nhập số ngày, giá đều mỗi ngày. g = xu nếu dưới 1000 (NGL), đồng nếu từ 1000 (IML); khớp gia_ngay ở máy nhà */
+const giaNgay = (g, n) => (g < 1000 ? `${(g * n) / 100}$` : `${String(g * n).replace(/\B(?=(\d{3})+$)/g, ".")}đ`);
 
 export function GiaHan({ x, gia, t, f, now }) {
   const { gk, gl } = x;
   const [mo, setMo] = useState(false);
-  const [chon, setChon] = useState(null);                      // [số, giá]
+  const [chonS, setChon] = useState(null);                     // [số, giá] - đơn vàng chọn mức
+  const [soTxt, setSoTxt] = useState("");                      // đơn ngày: số ngày đang gõ
+  const nhap = gl === "d" && gia && gia.n ? gia.n : null;      // máy nhà bản cũ chưa có giá mỗi ngày -> vẫn chọn mức
+  const soN = +soTxt;
+  const chon = nhap ? (soN >= 1 && soN <= nhap.m ? [soN, giaNgay(nhap.g, soN)] : null) : chonS;
   const [cho, setChoS] = useState(() => docNho(gk));           // {so, n, at}: lần bấm chưa có kết quả
   const [xn, setXn] = useState(null);
   const [bao, setBao] = useState(null);                        // {s: ok|loi|net, so}
@@ -52,11 +58,11 @@ export function GiaHan({ x, gia, t, f, now }) {
   }, [hoi, doc]);
   useEffect(() => { if (cho && xn && !nhan && tuoi > KHOA_MS) setCho(null); }, [cho, xn, nhan, tuoi, setCho]);
 
-  const bamMo = () => { setBao(null); setChon(null); if (!mo) { setXn(null); doc(); } setMo(!mo); };
+  const bamMo = () => { setBao(null); setChon(null); setSoTxt(""); if (!mo) { setXn(null); doc(); } setMo(!mo); };
   const gui = async () => {
     if (!chon || choRef.current) return;
     const c = { so: chon[0], n: Math.random().toString(36).slice(2, 12).padEnd(8, "0"), at: Date.now() };
-    setCho(c); setMo(false); setChon(null); setBao(null);
+    setCho(c); setMo(false); setChon(null); setSoTxt(""); setBao(null);
     let ma = 0;
     try {
       ma = (await fetch(url("gh", gk), { method: "PUT", credentials: "omit", referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json" },
@@ -86,14 +92,18 @@ export function GiaHan({ x, gia, t, f, now }) {
       {mo && !khoa && (
         <div className="mt-2 rounded-lg bg-wash px-3 py-2.5 text-[12.5px] text-ink-2">
           {!xn ? <span className="flex items-center gap-1.5"><LoaderCircle className="size-[15px] animate-spin" aria-hidden="true" />{t.tai}</span> : <>
-            <div>{t.chon}</div>
+            {nhap ? <label className="block">{t.nhap}
+              <input value={soTxt} onChange={(e) => setSoTxt(e.target.value.replace(/\D/g, "").slice(0, 3))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} inputMode="numeric" autoComplete="off" placeholder="0"
+                aria-invalid={soTxt !== "" && !chon} className="tnum mt-1.5 block h-11 w-full rounded-lg border border-line bg-white px-3 text-[16px] font-semibold text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 aria-invalid:border-err-ink" />
+              <span className={cn("tnum mt-1.5 block", soTxt !== "" && !chon && "font-semibold text-err-ink")}>{t.mot(giaNgay(nhap.g, 1), nhap.m)}</span>
+            </label> : <><div>{t.chon}</div>
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               {ds.map(([n, g]) => (
                 <button key={n} type="button" aria-pressed={!!chon && chon[0] === n} onClick={() => setChon([n, g])}
                   className={cn("tnum flex min-h-10 cursor-pointer flex-wrap items-center justify-between gap-x-2 rounded-lg border bg-white px-2.5 py-1.5 text-[13px] font-semibold text-ink focus-visible:outline-2 focus-visible:outline-brand", chon && chon[0] === n ? "border-brand ring-1 ring-brand" : "border-line hover:border-ink-3/40")}>
                   <span>{luong(n)}</span><span className="font-medium text-ink-2">{g}</span></button>
               ))}
-            </div>
+            </div></>}
             {chon && <div className="tnum mt-2.5 text-[13px] font-semibold text-ink">{t.them(luong(chon[0]), gl === "d" ? f.n(chon[0] * 100) : "", chon[1])}</div>}
             <div className="mt-2 flex justify-end gap-1.5">
               <button type="button" onClick={bamMo} className={cn(NUT, PHU)}>{t.huy}</button>

@@ -53,7 +53,7 @@ export function tongTien(khoan, rate) {
 export const trongKy = (khoan, kenh, tu, den) => khoan.filter((x) => !x.xoa && x.kenh === kenh && x.src !== "Tay" && x.day >= tu && x.day <= den);
 
 export const themTxt = (x, en) => (x.l === "d" ? `+${x.so} ${en ? (x.so === 1 ? "day" : "days") : "ngày"}` : `+${x.so}K ${en ? "gold" : "vàng"}`);
-export const tenKhoan = (x, en) => (x.laGh ? `${x.name} (${en ? "" : "gia hạn "}${themTxt(x, en)})` : x.name);
+export const tenKhoan = (x, en) => (x.laGh ? `${x.name} (${en ? "renewal" : "gia hạn"} ${themTxt(x, en)})` : x.name);
 export function demTxt(n, gh, en) {
   if (en) return `${n} orders${gh ? ` + ${gh} renewal${gh > 1 ? "s" : ""}` : ""}`;
   return `${n} đơn${gh ? ` + ${gh} gia hạn` : ""}`;
