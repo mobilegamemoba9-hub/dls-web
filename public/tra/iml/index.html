@@ -55,18 +55,16 @@ h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1
 .st{display:flex;flex:1;min-width:0;gap:8px;align-items:center}
 .st svg{width:18px;height:18px}.st h2{margin:0;font-size:15px;line-height:1.35;font-weight:600}
 .dai p{margin:6px 2px 0;font-size:13.5px;line-height:1.5;color:var(--ink-2);text-wrap:pretty}
-.clock{margin-top:10px;border-radius:8px;background:oklch(1 0 0/.14);padding:8px 12px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.clock{margin:6px 2px 0;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .clock span{font-size:13px;color:var(--ink-2)}.clock b{font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
-.clock.warn{background:#fff;color:oklch(0.5 0.19 27)}.clock.warn span{color:oklch(0.5 0.19 27)}
-.luot{display:flex;gap:10px;margin:10px 2px 0;padding-top:10px;border-top:1px solid oklch(1 0 0/.18)}
-.luot div{flex:1;font-size:12.5px;color:var(--ink-2)}.luot b{display:block;font-size:15px;color:#fff;font-weight:600}
+.clock.warn{margin:10px 0 0;border-radius:8px;padding:6px 12px;background:#fff;color:oklch(0.5 0.19 27)}.clock.warn span{color:oklch(0.5 0.19 27)}
 .go{display:inline-flex;flex:none;min-height:44px;min-width:104px;align-items:center;justify-content:center;gap:7px;border:0;border-radius:8px;padding:0 14px;font-size:14px;font-weight:600;background:#fff;color:var(--navy);transition:background .15s}
 .go svg{width:16px;height:16px}.go:hover{background:oklch(0.95 0.025 230)}
 .go.g{background:none;color:#fff;box-shadow:inset 0 0 0 1px oklch(1 0 0/.6)}.go.g:hover{background:oklch(1 0 0/.14)}
 .go:disabled,.go:disabled:hover{cursor:default;background:oklch(1 0 0/.14);color:#fff}
 .hoi{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
-.note{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--ink-3);text-wrap:pretty}
-.dai .cong{margin-top:8px;border-radius:6px;background:oklch(1 0 0/.12);padding:7px 10px;font-size:13px}
+.cong{margin:8px 0 0;border-radius:6px;background:oklch(1 0 0/.12);padding:7px 10px;font-size:13px;color:var(--ink-2)}
+.luat{margin:0;padding:0 0 0 18px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}.luat li+li{margin-top:4px}
 .fold>button{display:flex;width:100%;min-height:46px;align-items:center;justify-content:space-between;border:0;border-top:1px solid oklch(1 0 0/.18);background:none;padding:0 14px;font-size:13.5px;font-weight:600;color:#fff;text-align:left}
 .fold>button:hover{background:oklch(1 0 0/.08)}
 .fold>button[aria-expanded=true] svg{transform:rotate(180deg)}.fold .in{padding:0 14px 14px}
@@ -109,31 +107,31 @@ const T={
 en:{sub:"Your order",label:"The code you sent when ordering",ph:"e.g. KXTMRB",xem:"View",no:"No order found for this code. Check it and try again.",lock:s=>`Too many wrong codes. Try again in ${s}s.`,khac:"Use another code",
  goi:n=>`${n}-day package`,tran:n=>`of ${n} matches`,nay:n=>`Today ${n}/100`,han:d=>`Deadline ${d}`,
  cay:["The bot is playing","Pause it before you open the game."],dung:["You can play now","Press Resume when you finish. The bot also resumes by itself when time runs out."],
- sap:["Time is almost up","Leave the game soon so you are not disconnected mid-match."],cho_dung:["Pausing","Usually takes 1–2 minutes. Don't open the game yet."],cho_chay:["Resuming","Please leave the game. The bot is logging back in."],
- het:["No pauses left today",h=>`The bot is playing. New pauses at ${h}.`],du:["100 matches done today",h=>`The game allows no more matches until ${h}. You can still log in and spend gold and gems.`],
+ sap:["Time is almost up, leave the game","Leave the game soon so you are not disconnected mid-match."],cho_dung:["Pausing","Usually takes 1–2 minutes. Don't open the game yet."],cho_chay:["Resuming","Please leave the game. The bot is logging back in."],
+ het:["No pauses left today",h=>`The bot is playing. New pauses at ${h}.`],du:["100 matches done today",h=>`More matches at ${h}. You can still spend gold and gems.`],
  hong:["Our machine has a problem","We are fixing it. This does not use up your pause time."],san:["Upgrading your stadium","It's free and not counted as matches. Please don't spend gold yet."],xong:["Order completed","The account is all yours."],
  con:"Pause time left",cl:"Pauses left today",ct:"Time left today",dungLai:"Pause",chay:"Resume",doi:"Waiting for the machine",huy:"Cancel",hoi:["Pause the bot?",n=>`This uses 1 of your ${n} remaining pauses. The bot will stop and close the game.`],hoi1:"This is your last pause today. The bot will stop and close the game.",
- luat:h=>`Up to 3 pauses and 4 hours in total per day. Resets at ${h}. Matches you play yourself also count toward the game's 100 per day.`,cong:(d,b,c)=>`${d}: ${b} played by the bot + ${c} credited for pause time = ${b+c}`,
+ cach:"How pausing works",conLai:(n,g)=>`${n} ${n===1?"pause":"pauses"}, ${g} left today`,luat:h=>["Pause the bot before you open the game.","Press Resume when you finish. If time runs out, the bot resumes by itself.",`Up to 3 pauses and 4 hours in total per day, reset at ${h}.`,"Matches you play yourself also count toward the game's 100 per day."],cong:(d,b,c)=>`${d}: ${b} played by the bot + ${c} credited for pause time = ${b+c}`,
  wl:"Win rate",bang:["Date","Win","Draw","Loss","Win %"],tong:"Total",anh:"Squad when we received the account",
  demo:"Demo, sample data only",demoP:"Choose a situation to see what the customer sees.",tua:"Skip ahead 1 hour",ten:["Playing","Paused","Almost out of time","No pauses left","100 matches done","Machine problem","Stadium upgrade","Completed"],g:(h,m)=>h?(m?`${h} h ${m} min`:`${h} h`):`${m} min`},
 uz:{sub:"Buyurtmangiz",label:"Buyurtma berishda yuborgan kodingiz",ph:"masalan KXTMRB",xem:"Ko‘rish",no:"Bu kod bo‘yicha buyurtma topilmadi. Kodni tekshirib, qayta kiriting.",lock:s=>`Kod ko‘p marta xato kiritildi. ${s} soniyadan keyin urinib ko‘ring.`,khac:"Boshqa kod",
  goi:n=>`${n} kunlik paket`,tran:n=>`/ ${n} o‘yin`,nay:n=>`Bugun ${n}/100`,han:d=>`Muddat ${d}`,
  cay:["Bot o‘ynayapti","O‘yinga kirishdan oldin pauza qiling."],dung:["Endi o‘ynashingiz mumkin","Tugatgach, “Davom etish”ni bosing. Vaqt tugasa, bot o‘zi davom etadi."],
- sap:["Vaqt tugayapti","O‘yin o‘rtasida uzilib qolmaslik uchun tezroq chiqing."],cho_dung:["Pauza qilinmoqda","Odatda 1–2 daqiqa. Hozircha o‘yinga kirmang."],cho_chay:["Davom ettirilmoqda","Iltimos, o‘yindan chiqing. Bot qayta kirmoqda."],
- het:["Bugungi pauzalar tugadi",h=>`Bot o‘ynayapti. Yangi pauzalar soat ${h} da.`],du:["Bugungi 100 o‘yin tugadi",h=>`Soat ${h} gacha o‘yinda boshqa match o‘ynab bo‘lmaydi. Kirib, oltin va olmos sarflashingiz mumkin.`],
+ sap:["Vaqt tugayapti, o‘yindan chiqing","O‘yin o‘rtasida uzilib qolmaslik uchun tezroq chiqing."],cho_dung:["Pauza qilinmoqda","Odatda 1–2 daqiqa. Hozircha o‘yinga kirmang."],cho_chay:["Davom ettirilmoqda","Iltimos, o‘yindan chiqing. Bot qayta kirmoqda."],
+ het:["Bugungi pauzalar tugadi",h=>`Bot o‘ynayapti. Yangi pauzalar soat ${h} da.`],du:["Bugungi 100 o‘yin tugadi",h=>`Keyingi o‘yinlar soat ${h} da. Oltin va olmos sarflashingiz mumkin.`],
  hong:["Kompyuterimizda nosozlik","Tuzatyapmiz. Bu vaqt pauzangizdan ayirilmaydi."],san:["Stadion yaxshilanmoqda","Bu bepul va o‘yinlar soniga kirmaydi. Hozircha oltin sarflamang."],xong:["Buyurtma tugallandi","Akkaunt to‘liq sizniki."],
  con:"Qolgan pauza vaqti",cl:"Bugun qolgan pauzalar",ct:"Bugun qolgan vaqt",dungLai:"Pauza",chay:"Davom etish",doi:"Kompyuter javobi kutilmoqda",huy:"Bekor",hoi:["Bot to‘xtatilsinmi?",n=>`Qolgan ${n} ta pauzadan 1 tasi ishlatiladi. Bot to‘xtab, o‘yinni yopadi.`],hoi1:"Bu bugungi oxirgi pauza. Bot to‘xtab, o‘yinni yopadi.",
- luat:h=>`Kuniga 3 martagacha, jami 4 soat pauza. Soat ${h} da yangilanadi. O‘zingiz o‘ynagan matchlar ham kunlik 100 taga kiradi.`,cong:(d,b,c)=>`${d}: bot ${b} ta o‘ynadi + pauza uchun ${c} ta = ${b+c}`,
+ cach:"Pauza qanday ishlaydi",conLai:(n,g)=>`Bugun yana ${n} ta pauza, ${g}`,luat:h=>["O‘yinga kirishdan oldin botni pauza qiling.","Tugatgach, “Davom etish”ni bosing. Vaqt tugasa, bot o‘zi davom etadi.",`Kuniga 3 martagacha, jami 4 soat pauza. Soat ${h} da yangilanadi.`,"O‘zingiz o‘ynagan matchlar ham kunlik 100 taga kiradi."],cong:(d,b,c)=>`${d}: bot ${b} ta o‘ynadi + pauza uchun ${c} ta = ${b+c}`,
  wl:"G‘alaba foizi",bang:["Sana","G‘alaba","Durang","Mag‘lub.","%"],tong:"Jami",anh:"Akkaunt qabul qilingandagi jamoa",
  demo:"Demo, namunaviy ma’lumotlar",demoP:"Mijoz nimani ko‘rishini bilish uchun holatni tanlang.",tua:"1 soat oldinga o‘tkazish",ten:["O‘ynayapti","Pauzada","Vaqt tugayapti","Pauza qolmagan","100 o‘yin tugagan","Nosozlik","Stadion","Tugallangan"],g:(h,m)=>h?(m?`${h} soat ${m} daq.`:`${h} soat`):`${m} daqiqa`},
 vi:{sub:"Đơn của bạn",label:"Code bạn đã gửi lúc đặt đơn",ph:"VD: KXTMRB",xem:"Xem",no:"Không thấy đơn với code này. Kiểm tra rồi nhập lại nhé.",lock:s=>`Sai code nhiều lần. Thử lại sau ${s} giây.`,khac:"Nhập code khác",
  goi:n=>`Gói ${n} ngày`,tran:n=>`trên ${n} trận`,nay:n=>`Hôm nay ${n}/100`,han:d=>`Hạn chót ${d}`,
  cay:["Bot đang cày","Muốn vào game thì bấm Tạm dừng trước."],dung:["Vào game được rồi","Chơi xong nhớ bấm Chạy lại. Hết giờ thì bot tự vào cày lại."],
- sap:["Sắp hết giờ","Thoát game sớm để không bị văng giữa trận."],cho_dung:["Đang tạm dừng","Thường mất 1–2 phút. Chưa vào game vội nhé."],cho_chay:["Đang chạy lại","Thoát game giúp nhé, bot đang vào lại."],
- het:["Hết lượt tạm dừng hôm nay",h=>`Bot đang cày. ${h} có lượt mới.`],du:["Hôm nay đã đủ 100 trận",h=>`Game khóa đá trận tới ${h}. Bạn vẫn vào tiêu vàng, KC được.`],
+ sap:["Sắp hết giờ, thoát game nhé","Thoát game sớm để không bị văng giữa trận."],cho_dung:["Đang tạm dừng","Thường mất 1–2 phút. Chưa vào game vội nhé."],cho_chay:["Đang chạy lại","Thoát game giúp nhé, bot đang vào lại."],
+ het:["Hết lượt tạm dừng hôm nay",h=>`Bot đang cày. ${h} có lượt mới.`],du:["Hôm nay đã đủ 100 trận",h=>`${h} đá tiếp. Bạn vẫn vào tiêu vàng, KC được.`],
  hong:["Máy đang gặp lỗi","Bên mình đang sửa. Thời gian này không trừ vào giờ tạm dừng của bạn."],san:["Đang nâng sân","Miễn phí, không tính vào số trận. Bạn khoan tiêu vàng nhé."],xong:["Đơn đã hoàn thành","Acc là của bạn, vào chơi thoải mái."],
  con:"Còn được dừng",cl:"Số lần còn hôm nay",ct:"Thời gian còn hôm nay",dungLai:"Tạm dừng",chay:"Chạy lại",doi:"Đợi máy xác nhận",huy:"Hủy",hoi:["Tạm dừng bot?",n=>`Dùng 1 trong ${n} lần còn lại hôm nay. Bot sẽ dừng và tắt game.`],hoi1:"Đây là lần dừng cuối hôm nay. Bot sẽ dừng và tắt game.",
- luat:h=>`Mỗi ngày tạm dừng tối đa 3 lần, tổng 4 tiếng, tính lại lúc ${h}. Trận bạn tự đá cũng nằm trong 100 trận/ngày của game.`,cong:(d,b,c)=>`${d}: bot đá ${b} + tạm dừng tính ${c} = ${b+c} trận`,
+ cach:"Cách tạm dừng",conLai:(n,g)=>`Hôm nay còn ${n} lần, ${g}`,luat:h=>["Muốn vào game thì bấm Tạm dừng trước.","Chơi xong bấm Chạy lại. Hết giờ thì bot tự vào cày lại.",`Mỗi ngày tối đa 3 lần, tổng 4 tiếng, tính lại lúc ${h}.`,"Trận bạn tự đá cũng nằm trong 100 trận/ngày của game."],cong:(d,b,c)=>`${d}: bot đá ${b} + tạm dừng tính ${c} = ${b+c} trận`,
  wl:"Tỉ lệ thắng thua",bang:["Ngày","Thắng","Hòa","Thua","% thắng"],tong:"Tổng",anh:"Đội hình lúc nhận acc",
  demo:"Bản demo, số liệu mẫu",demoP:"Chọn một tình huống để xem khách sẽ thấy gì.",tua:"Tua nhanh 1 giờ",ten:["Đang cày","Đang dừng","Sắp hết giờ","Hết lượt","Đủ 100 trận","Máy lỗi","Nâng sân","Hoàn thành"],g:(h,m)=>h?(m?`${h} giờ ${m} phút`:`${h} tiếng`):`${m} phút`}};
 
@@ -174,11 +172,8 @@ function veNut(t,o,k){
     <div class="hoi"><button class="go g" data-a="huy">${t.huy}</button><button class="go" data-a="dung">${I.pause}${t.dungLai}</button></div></div></section>`;
   const loai=k==="sap"||k==="hong"?"warn":"ok",bt=cho?I.load:loai==="warn"?I.warn:I.ok;
   return `<section class="sec"><div class="dai"><div class="hg"><div class="st" role="status">${bt}<h2>${chu[0]}</h2></div>
-    ${k==="cay"?`<button class="go" data-a="hoi">${I.pause}${t.dungLai}</button>`:dung?`<button class="go" data-a="chay">${I.play}${t.chay}</button>`:cho?`<button class="go" disabled>${k==="cho_chay"?I.play+t.chay:I.pause+t.dungLai}</button>`:""}</div><p>${chu[1]}</p>
-    ${dung?`<div class="clock ${k==="sap"?"warn":""}"><span>${t.con}</span><b class="tn" id="tg" role="timer">${dongHo(con)}</b></div>`:""}
-    ${k==="cay"?`<div class="luot tn"><div>${t.cl}<b>${lan}/${CFG.lan}</b></div><div>${t.ct}<b>${g(con)}</b></div></div>`:""}
-    ${o.cong.slice(0,2).map(r=>`<p class="cong tn">${t.cong(dg(r[0]),r[1],r[2])}</p>`).join("")}</div>
-    ${k==="xong"||k==="san"?"":`<p class="note">${t.luat(resetLuc())}</p>`}</section>`;
+    ${k==="cay"?`<button class="go" data-a="hoi">${I.pause}${t.dungLai}</button>`:dung?`<button class="go" data-a="chay">${I.play}${t.chay}</button>`:cho?`<button class="go" disabled>${k==="cho_chay"?I.play+t.chay:I.pause+t.dungLai}</button>`:""}</div>
+    ${dung?`<div class="clock ${k==="sap"?"warn":""}"><span>${t.con}</span><b class="tn" id="tg" role="timer">${dongHo(con)}</b></div>`:`<p class="tn">${k==="cay"?t.conLai(lan,g(con)):chu[1]}</p>`}</div></section>`;
 }
 const dongHo=s=>{s=Math.ceil(s);return `${Math.floor(s/3600)}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}`};
 const gap=(id,ten,noi)=>`<div class="fold"><button data-gap="${id}" aria-expanded="${!!mo[id]}">${ten}${I.down}</button>${mo[id]?`<div class="in">${noi}</div>`:""}</div>`;
@@ -190,6 +185,7 @@ function veDon(t){
     <div class="nm tn"><span>IML${o.so}.${o.ngay}DAY.${dm(o.bd)} · ${code}</span><b>${pc}%</b></div><div class="bar"><i style="width:${pc}%"></i></div>
     <div class="two tn"><span><b>${c}</b> ${t.tran(can)}</span>${k==="xong"?"":`<span>${t.nay(nay(o))}</span><span>${t.han(dm(o.bd+(o.ngay+CFG.hanThem)*DAY))}</span>`}</div></section>
     ${veNut(t,o,k)}
+    ${k==="xong"||k==="san"?"":gap("luat",t.cach,`<ul class="luat">${t.luat(resetLuc()).map(x=>`<li>${x}</li>`).join("")}</ul>${o.cong.slice(0,2).map(r=>`<p class="cong tn">${t.cong(dg(r[0]),r[1],r[2])}</p>`).join("")}`)}
     ${o.wl.length?gap("wl",t.wl,`<table class="tn"><thead><tr>${t.bang.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${dong(t.tong,...tg,1)}${o.wl.map(r=>dong(dg(r[0]),r[1],r[2],r[3])).join("")}</tbody></table>`):""}
     ${gap("anh",t.anh,`<img class="shot" alt="${t.anh}" src="${SHOT}">`)}</article>`;
 }
